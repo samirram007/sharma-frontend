@@ -1,6 +1,14 @@
 import { type StockInHandGodownWiseListSchema } from '../data/schema'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatQty, formatQtyFixed } from '@/utils/format-num'
+import {
+  exportStockSummaryExcel,
+  exportStockSummaryPdf,
+  sumStockSummaryAmounts,
+  toStockSummaryAmounts,
+  type StockSummaryExportRow,
+} from '../data/stock-summary-export'
 import { Link } from '@tanstack/react-router'
 import FormulaBar from '../components/formula-bar'
 import { useEffect, useState } from 'react'
@@ -8,6 +16,26 @@ import { useEffect, useState } from 'react'
 interface StockInHandGodownWiseProps {
   data: StockInHandGodownWiseListSchema
 }
+
+// Godown totals followed by their item rows, matching the on-screen grouping.
+const buildExportRows = (
+  data: StockInHandGodownWiseListSchema,
+): StockSummaryExportRow[] =>
+  data.flatMap((godown) => [
+    {
+      particulars: godown.godownName,
+      unitCode: godown.itemDetails[0]?.unitCode ?? '',
+      ...toStockSummaryAmounts(godown),
+      _isHeader: true,
+    },
+    ...godown.itemDetails.map((item) => ({
+      particulars: item.itemId
+        ? `Item: ${item.itemName}`
+        : `${item.itemName}`,
+      unitCode: item.unitCode,
+      ...toStockSummaryAmounts(item),
+    })),
+  ])
 
 export default function StockInHandGodownWise({
   data: stockInHandGodownWiseListSchema,
@@ -27,7 +55,8 @@ export default function StockInHandGodownWise({
 
 const ReportView = ({ data }: { data: StockInHandGodownWiseListSchema }) => {
   return (
-    <div className="w-full min-h-full grid grid-rows-[auto_1fr]">
+    <div className="w-full min-h-full grid grid-rows-[auto_auto_1fr]">
+      <ReportToolbar data={data} />
       <ReportHeader />
       <div className="border-2 border-border min-h-full">
         {data.map((item, index) => (
@@ -227,6 +256,56 @@ const ReportView = ({ data }: { data: StockInHandGodownWiseListSchema }) => {
         ))}
       </div>
       <ReportFooter data={data} />
+    </div>
+  )
+}
+
+const ReportToolbar = ({
+  data,
+}: {
+  data: StockInHandGodownWiseListSchema
+}) => {
+  // Grouped rows plus the styled total row, reused by both export buttons.
+  const buildReportRows = (): StockSummaryExportRow[] => [
+    ...buildExportRows(data),
+    {
+      particulars: 'Total',
+      unitCode: '',
+      ...sumStockSummaryAmounts(data.map(toStockSummaryAmounts)),
+      _isGrandTotal: true,
+    },
+  ]
+
+  const handleExportExcel = () =>
+    exportStockSummaryExcel({
+      title: 'Stock In Hand (Godown Wise)',
+      fileName: 'stock-in-hand-godown-wise.xlsx',
+      rows: buildReportRows(),
+    })
+
+  const handleExportPdf = () =>
+    exportStockSummaryPdf({
+      title: 'Stock In Hand (Godown Wise)',
+      fileName: 'stock-in-hand-godown-wise.pdf',
+      rows: buildReportRows(),
+    })
+
+  return (
+    <div className="mb-2 flex items-center justify-end">
+      <Button
+        variant="link"
+        className="h-8 px-2 lg:px-3"
+        onClick={handleExportPdf}
+      >
+        Export PDF
+      </Button>
+      <Button
+        variant="link"
+        className="h-8 px-2 lg:px-3"
+        onClick={handleExportExcel}
+      >
+        Export EXCEL
+      </Button>
     </div>
   )
 }

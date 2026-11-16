@@ -27,7 +27,11 @@ export interface ExportDropdownProps {
   tab: string
   title: string
   rawData: any[]
-  columns: { header: string; accessor: string }[]
+  columns: {
+    header: string
+    accessor: string
+    preserveHeaderCase?: boolean
+  }[]
   formatRow: (r: any) => Record<string, string>
   computeTotals: (data: any[]) => Record<string, string>
   onExportPdf: (

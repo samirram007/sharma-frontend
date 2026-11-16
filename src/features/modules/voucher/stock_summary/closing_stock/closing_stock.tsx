@@ -43,6 +43,11 @@ export default function ClosingStock({
     [view, batchWiseItems, data.items],
   )
 
+  const exportColumns = useMemo(
+    () => buildClosingStockExportColumns(exportRows),
+    [exportRows],
+  )
+
   const exportPdf = useCallback(
     async (
       tab: string,
@@ -142,7 +147,7 @@ export default function ClosingStock({
               tab={view}
               title={`Closing Stock — ${view === 'batch' ? 'Batch Wise' : 'Godown Wise'}`}
               rawData={exportRows}
-              columns={closingStockExportColumns}
+              columns={exportColumns}
               formatRow={formatClosingStockExportRow}
               computeTotals={computeClosingStockTotals}
               onExportPdf={exportPdf}
@@ -731,17 +736,35 @@ interface ClosingStockExportRow {
   amount: number | null | undefined
 }
 
-const closingStockExportColumns = [
-  { header: 'Item Name', accessor: 'itemName' as const },
-  { header: 'Unit', accessor: 'unitCode' as const },
-  { header: 'Godown', accessor: 'godownName' as const },
-  { header: 'Batch No', accessor: 'batchNo' as const },
-  { header: 'Mfg Date', accessor: 'mfgDate' as const },
-  { header: 'Expiry Date', accessor: 'expiryDate' as const },
-  { header: 'Qty', accessor: 'quantity' as const },
-  { header: 'Rate', accessor: 'rate' as const },
-  { header: 'Amount', accessor: 'amount' as const },
-]
+/**
+ * Export columns, with the unit code folded into the quantity header when every
+ * row shares one unit (e.g. "Qty (KG)"); mixed-unit reports say so instead of
+ * implying a single unit. The Unit column still carries each row's own code.
+ */
+function buildClosingStockExportColumns(
+  rows: ClosingStockExportRow[],
+): { header: string; accessor: string; preserveHeaderCase?: boolean }[] {
+  const units = new Set(rows.map((row) => row.unitCode).filter(Boolean))
+  const qtyHeader =
+    units.size === 1
+      ? `Qty (${Array.from(units)[0]})`
+      : units.size > 1
+        ? 'Qty (Mixed)'
+        : 'Qty'
+
+  return [
+    { header: 'Item Name', accessor: 'itemName' },
+    { header: 'Unit', accessor: 'unitCode' },
+    { header: 'Godown', accessor: 'godownName' },
+    { header: 'Batch No', accessor: 'batchNo' },
+    { header: 'Mfg Date', accessor: 'mfgDate' },
+    { header: 'Expiry Date', accessor: 'expiryDate' },
+    // Unit codes are case-significant (MT, KG) — keep "Qty (MT)" verbatim.
+    { header: qtyHeader, accessor: 'quantity', preserveHeaderCase: true },
+    { header: 'Rate', accessor: 'rate' },
+    { header: 'Amount', accessor: 'amount' },
+  ]
+}
 
 /**
  * Flat rows in Item → Godown → Batch order (one row per batch line; godowns
@@ -830,7 +853,8 @@ function formatClosingStockExportRow(
     batchNo: row.batchNo ?? '',
     mfgDate: row.mfgDate ? date_format(row.mfgDate) : '',
     expiryDate: row.expiryDate ? date_format(row.expiryDate) : '',
-    quantity: row.quantity != null ? row.quantity.toFixed(2) : '',
+    // Quantities to 3 decimals, money to 2 (matches the stock report exports).
+    quantity: row.quantity != null ? row.quantity.toFixed(3) : '',
     rate: row.rate != null ? row.rate.toFixed(2) : '',
     amount: row.amount != null ? row.amount.toFixed(2) : '',
   }
@@ -849,7 +873,7 @@ function computeClosingStockTotals(
     batchNo: '',
     mfgDate: '',
     expiryDate: '',
-    quantity: totalQty.toFixed(2),
+    quantity: totalQty.toFixed(3),
     rate: '',
     amount: totalAmount.toFixed(2),
   }

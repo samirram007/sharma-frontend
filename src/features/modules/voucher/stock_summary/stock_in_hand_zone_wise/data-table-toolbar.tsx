@@ -7,6 +7,14 @@ import { IconFilter } from '@tabler/icons-react'
 
 import { useMemo } from 'react'
 import { DataTableFacetedFilter } from '@/features/global/components/data-table/data-table-faceted-filter'
+import {
+  exportStockSummaryExcel,
+  exportStockSummaryPdf,
+  sumStockSummaryAmounts,
+  toStockSummaryAmounts,
+  type StockSummaryExportRow,
+} from '../data/stock-summary-export'
+import type { StockInHandZoneWiseSchema } from '../data/schema'
 
 // import { DataTableViewOptions } from './data-table-view-options'
 
@@ -14,30 +22,60 @@ interface DataTableToolbarProps<TData> {
   table: Table<TData>
   placeHolder: string
   filteredRows: TData[]
-  exportColumnsData?: ExportColumn<TData>[]
 }
-export interface ExportColumn<T> {
-  header: string
-  accessor: keyof T
+
+/**
+ * Zone totals, then each godown's totals, then its item rows — the same
+ * Zone → Godown → Item order the report renders.
+ */
+const buildExportRows = (
+  zones: StockInHandZoneWiseSchema[],
+): StockSummaryExportRow[] => {
+  const rows = zones.flatMap((zone) => [
+    {
+      particulars: `Zone: ${zone.zoneName}`,
+      unitCode:
+        zone.godownDetails[0]?.itemDetails[0]?.unitCode ?? '',
+      ...toStockSummaryAmounts(zone),
+      _isHeader: true,
+    },
+    ...zone.godownDetails.flatMap((godown) => [
+      {
+        particulars: godown.godownId
+          ? `Godown: ${godown.godownName}`
+          : `${godown.godownName}`,
+        unitCode: godown.itemDetails[0]?.unitCode ?? '',
+        ...toStockSummaryAmounts(godown),
+        _isSubtotal: true,
+      },
+      ...godown.itemDetails.map((item) => ({
+        particulars: `Item: ${item.itemName}`,
+        unitCode: item.unitCode,
+        ...toStockSummaryAmounts(item),
+      })),
+    ]),
+  ])
+
+  return [
+    ...rows,
+    {
+      particulars: 'Total',
+      unitCode: '',
+      ...sumStockSummaryAmounts(rows),
+      _isGrandTotal: true,
+    },
+  ]
 }
 
 export function DataTableToolbar<TData>({
   table,
   placeHolder,
   filteredRows,
-  exportColumnsData,
 }: DataTableToolbarProps<TData>) {
-  const exportData = useMemo(() => {
-    return (filteredRows as any[]).map((row) => ({
-      zoneId: row.zoneId ?? '',
-      zoneName: row.zoneName ?? '',
-    }))
-  }, [filteredRows])
-
-  const filteredColumn =
-    exportColumnsData?.filter((col) => {
-      return col.header !== 'actions' && col.header !== 'select'
-    }) ?? []
+  const exportRows = useMemo(
+    () => buildExportRows(filteredRows as StockInHandZoneWiseSchema[]),
+    [filteredRows],
+  )
 
   // Compute zone options from the raw (unfiltered) data so they remain static
   // regardless of the current column filter state (avoids circular dependency).
@@ -92,32 +130,26 @@ export function DataTableToolbar<TData>({
         <Button
           variant="link"
           className="h-8 px-2 lg:px-3"
-          onClick={async () => {
-            const { default: exportTableToPdf } =
-              await import('@/utils/export-table-pdf')
-            exportTableToPdf({
+          onClick={() =>
+            exportStockSummaryPdf({
               title: 'Stock In Hand (Zone Wise)',
-              columnData: filteredColumn as any,
-              data: exportData,
               fileName: 'stock-in-hand-zone-wise.pdf',
+              rows: exportRows,
             })
-          }}
+          }
         >
           Export PDF
         </Button>
         <Button
           variant="link"
           className="h-8 px-2 lg:px-3"
-          onClick={async () => {
-            const { default: exportTableToExcel } =
-              await import('@/utils/export-table-excel')
-            exportTableToExcel({
+          onClick={() =>
+            exportStockSummaryExcel({
               title: 'Stock In Hand (Zone Wise)',
-              columnData: filteredColumn as any,
-              data: exportData,
               fileName: 'stock-in-hand-zone-wise.xlsx',
+              rows: exportRows,
             })
-          }}
+          }
         >
           Export EXCEL
         </Button>

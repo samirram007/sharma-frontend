@@ -1,6 +1,14 @@
 import { type StockInHandListSchema } from '../data/schema'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatQty, formatQtyFixed } from '@/utils/format-num'
+import {
+  exportStockSummaryExcel,
+  exportStockSummaryPdf,
+  sumStockSummaryAmounts,
+  toStockSummaryAmounts,
+  type StockSummaryExportRow,
+} from '../data/stock-summary-export'
 import { Link } from '@tanstack/react-router'
 import FormulaBar from '../components/formula-bar'
 
@@ -28,7 +36,8 @@ export default function StockInHand({
 
 const ReportView = ({ data }: StockInHandProps) => {
   return (
-    <div className="w-full min-h-full grid grid-rows-[auto_1fr]">
+    <div className="w-full min-h-full grid grid-rows-[auto_auto_1fr]">
+      <ReportToolbar data={data} />
       <ReportHeader />
       <div className="border-2 border-border min-h-full">
         {data.map((item, index) => (
@@ -126,6 +135,60 @@ const ReportView = ({ data }: StockInHandProps) => {
         ))}
       </div>
       <ReportFooter data={data} />
+    </div>
+  )
+}
+
+const ReportToolbar = ({ data }: StockInHandProps) => {
+  // Item rows plus the styled total row, reused by both export buttons.
+  const buildExportRows = (): StockSummaryExportRow[] => {
+    const rows: StockSummaryExportRow[] = data.map((item) => ({
+      particulars: item.itemName,
+      unitCode: item.unitCode,
+      ...toStockSummaryAmounts(item),
+    }))
+
+    return [
+      ...rows,
+      {
+        particulars: 'Total',
+        unitCode: '',
+        ...sumStockSummaryAmounts(rows),
+        _isGrandTotal: true,
+      },
+    ]
+  }
+
+  const handleExportExcel = () =>
+    exportStockSummaryExcel({
+      title: 'Stock In Hand',
+      fileName: 'stock-in-hand.xlsx',
+      rows: buildExportRows(),
+    })
+
+  const handleExportPdf = () =>
+    exportStockSummaryPdf({
+      title: 'Stock In Hand',
+      fileName: 'stock-in-hand.pdf',
+      rows: buildExportRows(),
+    })
+
+  return (
+    <div className="mb-2 flex items-center justify-end">
+      <Button
+        variant="link"
+        className="h-8 px-2 lg:px-3"
+        onClick={handleExportPdf}
+      >
+        Export PDF
+      </Button>
+      <Button
+        variant="link"
+        className="h-8 px-2 lg:px-3"
+        onClick={handleExportExcel}
+      >
+        Export EXCEL
+      </Button>
     </div>
   )
 }

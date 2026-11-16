@@ -19,7 +19,12 @@ function formatPdfCellValue(value: unknown): string {
 
 export interface PdfSection<T = any> {
   title: string
-  columnData: { header: string; accessor: keyof T }[]
+  columnData: {
+    header: string
+    accessor: keyof T
+    /** Keep the header's casing (e.g. "Qty (MT)") instead of sentence-casing. */
+    preserveHeaderCase?: boolean
+  }[]
   data: T[]
   chart?: {
     labels: string[]
@@ -52,7 +57,9 @@ export default function exportTableToPdf<T extends Record<string, any>>({
     orientation: orientation,
   })
 
-  const sectionDefinitions = sections || [
+  const sectionDefinitions: PdfSection<T>[] = (sections as
+    | PdfSection<T>[]
+    | undefined) || [
     {
       title: title || 'Report',
       columnData: columns || [],
@@ -95,7 +102,11 @@ export default function exportTableToPdf<T extends Record<string, any>>({
     if (section.columnData.length > 0) {
       autoTable(doc, {
         startY: currentY,
-        head: [section.columnData.map((c) => toSentenceCase(c.header))],
+        head: [
+          section.columnData.map((c) =>
+            c.preserveHeaderCase ? c.header : toSentenceCase(c.header),
+          ),
+        ],
         body: section.data.map((row) =>
           section.columnData.map((c) => formatPdfCellValue(row[c.accessor])),
         ),

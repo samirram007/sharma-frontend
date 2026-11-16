@@ -4,6 +4,11 @@ import { generateChartImage } from './export-common'
 export interface ExportColumn<T> {
   header: string
   accessor: keyof T
+  /**
+   * Keep `header` exactly as written instead of sentence-casing it — used for
+   * headers carrying case-significant abbreviations such as "Qty (MT)".
+   */
+  preserveHeaderCase?: boolean
 }
 
 export interface ExcelSheet<T = any> {
@@ -68,7 +73,7 @@ export default async function exportTableToExcel<T>({
     const worksheet = workbook.addWorksheet(sheetDef.title)
 
     worksheet.columns = sheetDef.columnData.map((col) => ({
-      header: toSentenceCase(col.header),
+      header: col.preserveHeaderCase ? col.header : toSentenceCase(col.header),
       key: col.accessor as string,
       width: 20,
     }))
@@ -114,6 +119,16 @@ export default async function exportTableToExcel<T>({
           }
           cell.font = { bold: true, color: { argb: 'FFFFFFFF' } } // white
         })
+      }
+
+      // Per-cell number formats, e.g. { closingQuantity: 3 } → 0.000
+      if (row._decimals) {
+        Object.entries(row._decimals as Record<string, number>).forEach(
+          ([key, decimalPlaces]) => {
+            const cell = newRow.getCell(key)
+            cell.numFmt = decimalPlaces > 0 ? `0.${'0'.repeat(decimalPlaces)}` : '0'
+          },
+        )
       }
 
       // Track hyperlink targets (rows with _sheetLink marker)
