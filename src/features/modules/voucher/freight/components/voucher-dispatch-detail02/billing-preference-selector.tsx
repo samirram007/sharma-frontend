@@ -50,8 +50,8 @@ export const BillingPreferenceSelector = ({
       return
     }
 
-    // Atomic update
-    form.setValue(name, value)
+    // Mark the field dirty so the Save Changes button enables.
+    form.setValue(name, value, { shouldDirty: true })
 
     setValue(value)
     setOpen(false)

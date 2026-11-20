@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { Lock, PackageOpen } from 'lucide-react'
+import { LayoutGrid, LayoutList, Lock, PackageOpen } from 'lucide-react'
 import { SkeletonTable } from '@/components/skeleton'
+import { ViewSwitcher } from '@/components/view-switcher'
+import { useLocalStorage } from '@/hooks/use-local-storage'
 import { GridTable } from './components/grid-table'
+import { FreightCardView } from './components/freight-card-view'
+import { FreightCardToolbar } from './components/freight-card-toolbar'
+import { FreightCardPagination } from './components/freight-card-pagination'
+import { FreightCardSkeleton } from './components/freight-card-skeleton'
 import { columns } from './components/columns'
+import { date_format } from '@/utils/removeEmptyStrings'
 import FreightProvider from './contexts/freight-context'
 import { Dialogs } from './components/dialogs'
 import type { FreightSearchParams } from '@/routes/_protected/transactions/_provider/freight/_layout/index'
@@ -54,6 +61,10 @@ export default function Freight({
   )
   const [localZoneId, setLocalZoneId] = useState<number | undefined>(
     search?.zoneId,
+  )
+  const [viewMode, setViewMode] = useLocalStorage<'grid' | 'card'>(
+    'freightViewMode',
+    'grid',
   )
 
   // Server-side sort: the URL carries the API field (snake_case), the table
@@ -158,6 +169,70 @@ export default function Freight({
     [onSearchChange],
   )
 
+  // Card-view export: download the current result set as CSV.
+  const handleExportCsv = useCallback(() => {
+    const rows = (freightListSchema as any[]) ?? []
+    const headers = [
+      'Voucher No',
+      'Delivery Note Date',
+      'Party',
+      'Source',
+      'Destination',
+      'Transporter',
+      'Vehicle',
+      'Total Fare',
+      'Postponement Status',
+      'Lock Reason',
+      'Lock Note',
+      'Locked At',
+      'Locked By',
+      'Unlocked At',
+      'Unlocked By',
+    ]
+    const escape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const fmtDate = (v: unknown) => {
+      if (!v) return ''
+      const d = new Date(v as string)
+      return Number.isNaN(d.getTime()) ? String(v) : date_format(d)
+    }
+    const lines = [
+      headers.join(','),
+      ...rows.map((r) => {
+        const d = r.voucherDispatchDetail
+        const lock = r.latestDeliveryLock
+        const locked = Boolean(r.deliveryLocked)
+        return [
+          r.voucherNo,
+          fmtDate(r.voucherDate),
+          r.party?.name,
+          d?.source,
+          d?.destination,
+          d?.carrierName,
+          d?.motorVehicleNo,
+          d?.totalFare,
+          locked ? 'Postponed' : 'Active',
+          lock?.reason ?? r.deliveryLockReason ?? '',
+          lock?.note ?? r.deliveryLockNote ?? '',
+          fmtDate(lock?.lockedAt ?? r.deliveryLockedAt),
+          lock?.lockedByName ?? '',
+          fmtDate(lock?.unlockedAt ?? r.deliveryUnlockedAt),
+          lock?.unlockedByName ?? r.deliveryUnlockedByName ?? '',
+        ]
+          .map(escape)
+          .join(',')
+      }),
+    ]
+    const blob = new Blob([lines.join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `freight-with-lock-status-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }, [freightListSchema])
+
   return (
     <Main className="min-h-full min-w-full overflow-hidden">
       {/* Header */}
@@ -203,13 +278,61 @@ export default function Freight({
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2"></div>
+        <div className="flex items-center gap-2">
+          <ViewSwitcher
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              {
+                value: 'grid',
+                label: 'Grid',
+                icon: <LayoutGrid className="h-3.5 w-3.5" />,
+              },
+              {
+                value: 'card',
+                label: 'Cards',
+                icon: <LayoutList className="h-3.5 w-3.5" />,
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {/* Table */}
-      <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-card shadow-xs p-4">
+      <div className="min-h-0 min-w-0 w-full flex-1 overflow-auto rounded-xl border border-border bg-card p-4 shadow-xs">
+        {viewMode === 'card' && (
+          <FreightCardToolbar
+            search={localSearch}
+            onSearchChange={setLocalSearch}
+            freightStatus={localFreightStatus}
+            onFreightStatusChange={handleFreightStatusChange}
+            zones={zones}
+            zoneId={localZoneId}
+            onZoneChange={handleZoneChange}
+            onReset={handleReset}
+            onExport={handleExportCsv}
+            resultCount={freightListSchema?.length}
+            totalCount={meta?.total}
+          />
+        )}
         {isLoading ? (
-          <SkeletonTable rowCount={10} colCount={6} />
+          viewMode === 'card' ? (
+            <FreightCardSkeleton count={pageSize} />
+          ) : (
+            <SkeletonTable rowCount={10} colCount={6} />
+          )
+        ) : viewMode === 'card' ? (
+          <FreightProvider>
+            <FreightCardView data={freightListSchema as any} />
+            <FreightCardPagination
+              pageIndex={pageIndex}
+              pageCount={pageCount}
+              pageSize={pageSize}
+              totalRecords={meta?.total}
+              onPageChange={handlePageChange}
+            />
+            <Dialogs />
+          </FreightProvider>
         ) : (
           <FreightProvider>
             <GridTable

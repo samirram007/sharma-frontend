@@ -288,6 +288,7 @@ export const columns: Array<ColumnDef<VoucherSchema>> = [
     cell: BillCell,
     minSize: 280,
     size: 320,
+    maxSize: 320,
     meta: { className: cn('min-w-[280px]') },
     enableSorting: false,
     enableHiding: false,

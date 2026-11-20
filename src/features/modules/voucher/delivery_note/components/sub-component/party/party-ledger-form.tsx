@@ -47,7 +47,7 @@ const PartyLedgerForm = (props: FormProps) => {
               </FormLabel>
               <div
                 className={cn(
-                  form.getValues('partyLedger.id') ? 'w-8/12' : 'w-10/12',
+                  form.getValues('partyLedger.id') ? 'w-8/12' : 'w-8/12',
                   'grid grid-cols-[auto_1fr_auto_100px] gap-2 items-center  ',
                 )}
               >
@@ -57,7 +57,7 @@ const PartyLedgerForm = (props: FormProps) => {
                   tabIndex={tabIndex}
                 />
                 <CreateDistributorButton type="icon" isModal={true} />
-                {form.getValues('partyLedger.id') && <PartyDetails />}
+                <PartyDetails />
               </div>
 
               <FormMessage className=" col-start-3" />

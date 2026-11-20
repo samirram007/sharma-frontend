@@ -391,22 +391,24 @@ export function GridTable({
   const tableWrapperRef = useRef<HTMLDivElement | null>(null)
 
   // Scroll events don't bubble and React doesn't delegate them, so listen
-  // natively in the capture phase on the wrapper for the Table component's
-  // inner overflow container.
+  // natively in the capture phase on the wrapper. The table has two nested
+  // `overflow-x-auto` containers (this wrapper + the Table's inner container),
+  // so accept a scroll from ANY descendant and read its scrollLeft — this is
+  // what reliably flips `tableScrolled` and reveals the Bill column shadow.
   useEffect(() => {
     const el = tableWrapperRef.current
     if (!el) return
     const onScroll = (event: Event) => {
-      const target = event.target as HTMLElement
-      if (target.dataset.slot !== 'table-container') return
+      const target = event.target as HTMLElement | null
+      if (!target) return
       const scrolled = target.scrollLeft > 0
       setTableScrolled((prev) => (prev === scrolled ? prev : scrolled))
     }
     el.addEventListener('scroll', onScroll, { capture: true, passive: true })
     // Sync the initial state in case the browser restored a scroll position.
-    onScroll({
-      target: el.querySelector('[data-slot="table-container"]'),
-    } as Event)
+    const scroller =
+      el.querySelector<HTMLElement>('[data-slot="table-container"]') ?? el
+    setTableScrolled(scroller.scrollLeft > 0)
     return () => el.removeEventListener('scroll', onScroll, { capture: true })
   }, [])
 
@@ -909,7 +911,7 @@ export function GridTable({
   }
 
   return (
-    <div className="flex flex-col gap-3 p-1">
+    <div className="flex w-full min-w-0 flex-col gap-3 p-1">
       {/* Toolbar with search, freight status filter, delivery-lock filter, column visibility toggle + export buttons */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-2 pt-1">
         <div className="flex items-center gap-3">
@@ -1103,9 +1105,9 @@ export function GridTable({
       {/* Table container with horizontal scroll */}
       <div
         ref={tableWrapperRef}
-        className="relative overflow-x-auto rounded-lg border border-border"
+        className="relative w-full max-w-full min-w-0 overflow-x-auto rounded-lg border border-border"
       >
-        <Table>
+        <Table className="border-separate border-spacing-0">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
@@ -1131,7 +1133,7 @@ export function GridTable({
                       // rest of the table scrolls horizontally beneath it.
                       header.column.id === 'actions' &&
                         cn(
-                          'sticky right-0 z-20 rounded-tr bg-muted transition-shadow',
+                          'sticky right-0 rounded-tr bg-blue-100 transition-shadow dark:bg-blue-900',
                           tableScrolled &&
                             'shadow-[-10px_0_10px_-10px_rgba(0,0,0,0.3)]',
                         ),
@@ -1192,7 +1194,11 @@ export function GridTable({
                         'px-3 py-2.5',
                         column.columnDef.meta?.className ?? '',
                         column.id === 'actions' &&
-                          'sticky right-0 z-10 bg-background',
+                          cn(
+                            'sticky right-0 z-10 bg-blue-50 transition-shadow dark:bg-blue-950',
+                            tableScrolled &&
+                              'shadow-[-10px_0_10px_-10px_rgba(0,0,0,0.3)]',
+                          ),
                       )}
                     >
                       <Skeleton
@@ -1242,7 +1248,7 @@ export function GridTable({
                         // content never bleeds through, hover mirrors the row.
                         cell.column.id === 'actions' &&
                           cn(
-                            'sticky right-0 z-10 bg-background transition-colors group-hover/row:bg-accent/50',
+                            'sticky right-0 z-10 bg-blue-50 transition-[background-color,box-shadow] group-hover/row:bg-blue-100 dark:bg-blue-950 dark:group-hover/row:bg-blue-900',
                             tableScrolled &&
                               'shadow-[-10px_0_10px_-10px_rgba(0,0,0,0.3)]',
                           ),

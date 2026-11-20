@@ -3,37 +3,48 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-
-import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
-import { Loader, Settings } from 'lucide-react'
-import { Suspense, useEffect, useRef, useState } from 'react'
-import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { useForm, type Resolver, type UseFormReturn } from 'react-hook-form'
+import { Switch } from '@/components/ui/switch'
+import {
+  Loader,
+  Settings,
+  Truck,
+  Info,
+  Calculator,
+  MapPin,
+  FileText,
+  LayoutGrid,
+  List,
+} from 'lucide-react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-
+import { useLocalStorage } from '@/hooks/use-local-storage'
+import { useForm, type Resolver, type UseFormReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { TransporterSelector } from './transporter-selector'
 import { BillingPreferenceSelector } from './billing-preference-selector'
-import { FreightCalculator } from '@/features/modules/voucher/freight/components/shared/freight-calculator'
+import { DeliveryVehicleSelector } from './delivery-vehicle-selector'
+import {
+  FreightCalculator,
+  SectionCard,
+  DateBox,
+} from '@/features/modules/voucher/freight/components/shared/freight-calculator'
 
 import { PrimaryButtons as CreateTransporterButton } from '@/features/modules/transporter/components/primary-buttons'
 import { PrimaryButtons as CreateVehicleButton } from '@/features/modules/delivery_vehicle/components/primary-buttons'
-import { DeliveryVehicleSelector } from './delivery-vehicle-selector'
 import {
   voucherDispatchDetailSchema,
   type VoucherDispatchDetailForm,
@@ -43,29 +54,38 @@ import type { DeliveryNoteForm } from '../../../data/schema'
 
 type VoucherDispatchDetailFormProps = {
   form: UseFormReturn<DeliveryNoteForm>
+  voucherDispatchDefaultValues?: VoucherDispatchDetailForm
+  triggerLabel?: string
 }
 
 const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
-  const { form } = props
+  const { form, voucherDispatchDefaultValues, triggerLabel } = props
   const dispatchRef = useRef<HTMLDivElement>(null)
   const { config, updateConfig } = useDeliveryNote()
 
   const [open, onOpenChange] = useState(false)
-  const gapClass01 = 'grid grid-cols-[100px_220px] gap-4'
-  const gapClass02 = 'grid grid-cols-[200px_220px] gap-4'
-  // const gapClass03 = 'grid grid-cols-[80px_100px] gap-4';
-  const gapClass04 = 'grid grid-cols-[100px_200px] gap-4'
-  const gapClass = 'grid grid-cols-[200px_1fr] gap-4'
+  const [viewMode, setViewMode] = useLocalStorage<'tabbed' | 'single'>(
+    'dispatchViewMode',
+    'tabbed',
+  )
+  const gapClass01 = 'sm:grid-cols-[140px_minmax(0,1fr)]'
+  const leftFieldClass = 'sm:grid-cols-[180px_minmax(0,1fr)]'
+  const gapClass02 = leftFieldClass
+  const gapClass = 'sm:grid-cols-[220px_minmax(0,1fr)]'
+  const pairRowClass = 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6'
+  const actionRowClass =
+    'grid w-full grid-cols-[180px_minmax(0,1fr)_42px] items-center gap-4'
 
   const voucherDispatchForm = useForm<VoucherDispatchDetailForm>({
     resolver: zodResolver(
       voucherDispatchDetailSchema,
     ) as Resolver<VoucherDispatchDetailForm>,
-    mode: 'onChange',
-    defaultValues: form.getValues('voucherDispatchDetail') || undefined,
+    defaultValues:
+      voucherDispatchDefaultValues ??
+      form.getValues('voucherDispatchDetail') ??
+      undefined,
+    mode: 'onBlur',
   })
-
-  // console.log("##", weight, voucherDispatchForm.watch())
 
   const handleOnClick = () => {
     const isValid = voucherDispatchForm.trigger()
@@ -73,47 +93,120 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
       toast.message('Please fill all required fields')
       return
     }
-    // const dispatchData = voucherDispatchForm.getValues();
-    // if (!dispatchData.totalFare || dispatchData.totalFare <= 0) {
-    //     toast.message("Total fare must be greater than zero")
-    //     return;
-    // }
+    const dispatchData = voucherDispatchForm.getValues()
+    const isZeroFare = !dispatchData.totalFare || dispatchData.totalFare <= 0
 
-    form.setValue('voucherDispatchDetail', voucherDispatchForm.getValues())
-    toast.message('Dispatch details updated')
+    form.setValue('voucherDispatchDetail', dispatchData)
+    if (isZeroFare) {
+      // Single consolidated warning that carries the success details —
+      // no separate success toast is shown for zero-fare saves.
+      toast.warning(
+        'Dispatch details saved successfully. Warning: total fare is zero — saved with no fare.',
+      )
+    } else {
+      toast.message('Dispatch details saved successfully')
+    }
     onOpenChange(false)
   }
 
+  useEffect(() => {
+    // Never clobber in-dialog edits — e.g. a vehicle selection sets a
+    // rate/source that intentionally differ from the parent form. Sync
+    // only while the dialog is closed so reopening shows fresh data.
+    if (open) return
+
+    const current = voucherDispatchForm.getValues()
+
+    if (
+      current.voucherId ===
+        form.getValues('voucherDispatchDetail')?.voucherId &&
+      current.weight === form.getValues('voucherDispatchDetail')?.weight &&
+      current.rate === form.getValues('voucherDispatchDetail')?.rate &&
+      current.weightUnitId ===
+        form.getValues('voucherDispatchDetail')?.weightUnitId &&
+      current.rateUnitId ===
+        form.getValues('voucherDispatchDetail')?.rateUnitId &&
+      current.freightBasis ===
+        form.getValues('voucherDispatchDetail')?.freightBasis &&
+      current.source === form.getValues('voucherDispatchDetail')?.source
+    ) {
+      return
+    }
+
+    voucherDispatchForm.reset({
+      ...(voucherDispatchDefaultValues ??
+        form.getValues('voucherDispatchDetail') ??
+        {}),
+    })
+  }, [voucherDispatchDefaultValues, form, voucherDispatchForm, open])
+
   return (
-    <Suspense fallback={<Loader className="animate-spin" />}>
-      <Dialog
-        open={open}
-        onOpenChange={(state) => {
-          onOpenChange(state)
-        }}
-      >
-        <DialogTrigger asChild>
+    <Dialog
+      open={open}
+      onOpenChange={(state) => {
+        if (state) {
+          // Reset to the current record's data every time the dialog opens,
+          // so a previously-viewed record never leaks stale cached data.
+          voucherDispatchForm.reset(
+            voucherDispatchDefaultValues ??
+              form.getValues('voucherDispatchDetail') ??
+              {},
+          )
+        }
+        onOpenChange(state)
+      }}
+    >
+      <DialogTrigger asChild>
+        {triggerLabel ? (
           <Button
-            type="button"
             variant="outline"
-            size={'sm'}
-            className="w-[150px] py-1! px-2! focus:bg-black focus:text-white"
+            size="sm"
+            className="h-8"
+            title="Dispatch Details"
+          >
+            <Truck className="mr-1 h-3.5 w-3.5" />
+            {triggerLabel}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 min-w-0 rounded-lg border-slate-300 px-2 text-xs font-semibold text-slate-600 shadow-xs transition-all hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 active:bg-blue-100 dark:border-slate-600 dark:text-slate-400 dark:hover:border-blue-500 dark:hover:bg-blue-950/30 dark:hover:text-blue-400"
             title="Dispatch Details"
           >
             Dispatch Details
           </Button>
-        </DialogTrigger>
-        <DialogContent className="sm:max-w-5xl">
-          <DialogHeader className="text-left border-b-2 pb-2">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <VisuallyHidden>
-                  <DialogTitle>Dispatch Details </DialogTitle>
-                </VisuallyHidden>
-                <DialogDescription>
-                  Click Save changes to save your dispatch details.
-                </DialogDescription>
-              </div>
+        )}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
+        <DialogHeader className="border-b border-slate-200 pb-3 dark:border-slate-700">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Truck className="h-5 w-5 text-blue-600" />
+              <DialogTitle className="text-lg font-semibold text-slate-800 dark:text-slate-200">
+                Dispatch Details
+              </DialogTitle>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setViewMode('tabbed')}
+                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${viewMode === 'tabbed' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
+                title="Tabbed view"
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Tabs
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('single')}
+                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${viewMode === 'single' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
+                title="Single page view"
+              >
+                <List className="h-3.5 w-3.5" />
+                All
+              </button>
+              <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
               <Popover>
                 <PopoverTrigger asChild>
                   <button
@@ -139,6 +232,20 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                         }
                         onCheckedChange={(checked) =>
                           updateConfig('order_details', checked)
+                        }
+                      />
+                    </label>
+                    <label className="flex items-center justify-between">
+                      <span className="text-sm text-slate-700 dark:text-slate-300">
+                        Transport Details
+                      </span>
+                      <Switch
+                        checked={
+                          !!config.find((c) => c.key === 'transport_details')
+                            ?.value
+                        }
+                        onCheckedChange={(checked) =>
+                          updateConfig('transport_details', checked)
                         }
                       />
                     </label>
@@ -174,33 +281,213 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                 </PopoverContent>
               </Popover>
             </div>
-          </DialogHeader>
-          <div
-            ref={dispatchRef}
-            className="-mr-4 h-full w-full  overflow-y-auto py-1 pr-4"
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Fill in the dispatch and freight details below, then click Save to
+            apply.
+          </p>
+        </DialogHeader>
+        <div
+          ref={dispatchRef}
+          className="flex-1 overflow-y-auto -mx-6 px-6 py-4"
+        >
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-8">
+                <Loader className="h-6 w-6 animate-spin text-slate-400" />
+              </div>
+            }
           >
             <Form {...voucherDispatchForm}>
-              <div className="flex flex-col justify-between gap-4 ">
-                <div className="space-y-2 border-b-2 pb-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                      Order Details
-                    </span>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                      <Switch
-                        checked={
-                          !!config.find((c) => c.key === 'order_details')?.value
-                        }
-                        onCheckedChange={(checked) =>
-                          updateConfig('order_details', checked)
-                        }
-                      />
-                      Show Order Details
-                    </label>
-                  </div>
+              {viewMode === 'tabbed' ? (
+                <Tabs defaultValue="dispatch-info" className="w-full">
+                  <TabsList className="mb-4 w-full justify-start gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/60">
+                    <TabsTrigger
+                      value="dispatch-info"
+                      className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-800"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                      Dispatch Info
+                    </TabsTrigger>
+                    {config.find((c) => c.key === 'transport_details')
+                      ?.value && (
+                      <TabsTrigger
+                        value="transport"
+                        className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-800"
+                      >
+                        <Truck className="h-3.5 w-3.5" />
+                        Transport
+                      </TabsTrigger>
+                    )}
+                    {config.find((c) => c.key === 'freight_details')?.value && (
+                      <TabsTrigger
+                        value="freight"
+                        className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-800"
+                      >
+                        <Calculator className="h-3.5 w-3.5" />
+                        Freight
+                      </TabsTrigger>
+                    )}
+                  </TabsList>
+
+                  <TabsContent value="dispatch-info" className="mt-0 space-y-5">
+                    {config.find((c) => c.key === 'order_details')?.value && (
+                      <SectionCard icon={FileText} title="Order Details">
+                        <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass01}
+                            form={voucherDispatchForm}
+                            name="orderNumber"
+                            label="Order Number"
+                          />
+                          <div className="space-y-3">
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass}
+                              form={voucherDispatchForm}
+                              name="paymentTerms"
+                              label="Mode / Terms of Payment"
+                            />
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass}
+                              form={voucherDispatchForm}
+                              name="otherReferences"
+                              label="Other References"
+                            />
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass}
+                              form={voucherDispatchForm}
+                              name="termsOfDelivery"
+                              label="Terms of Delivery"
+                            />
+                          </div>
+                        </div>
+                      </SectionCard>
+                    )}
+
+                    {config.find((c) => c.key === 'receipt_details')?.value && (
+                      <SectionCard icon={MapPin} title="Route & Documentation">
+                        <div className="space-y-4">
+                          <div className={pairRowClass}>
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass02}
+                              form={voucherDispatchForm}
+                              name="receiptDocNo"
+                              label="Receipt Doc No"
+                            />
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass02}
+                              form={voucherDispatchForm}
+                              name="dispatchedThrough"
+                              label="Dispatched Through"
+                            />
+                          </div>
+                          <div className={pairRowClass}>
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass02}
+                              form={voucherDispatchForm}
+                              name="source"
+                              label="Source"
+                            />
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass02}
+                              form={voucherDispatchForm}
+                              name="destination"
+                              label="Destination"
+                            />
+                          </div>
+                          <div className={pairRowClass}>
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass02}
+                              form={voucherDispatchForm}
+                              name="destinationSecondary"
+                              label="Destination (B)"
+                            />
+                          </div>
+                          <div className={pairRowClass}>
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass02}
+                              form={voucherDispatchForm}
+                              name="billOfLadingNo"
+                              label="Bill of Lading / LR-RR No"
+                            />
+                            <div className="grid grid-cols-[120px_1fr] items-center gap-3">
+                              <Label className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                                Date:
+                              </Label>
+                              <DateBox
+                                form={voucherDispatchForm}
+                                name="billOfLadingDate"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </SectionCard>
+                    )}
+                  </TabsContent>
+
+                  {config.find((c) => c.key === 'transport_details')?.value && (
+                    <TabsContent value="transport" className="mt-0 space-y-5">
+                      <SectionCard icon={Truck} title="Transport & Billing">
+                        <div className="space-y-4">
+                          <div className={pairRowClass}>
+                            <div className={actionRowClass}>
+                              <Label className="whitespace-nowrap text-sm font-medium text-slate-600 dark:text-slate-400">
+                                Transporter
+                              </Label>
+                              <TransporterSelector
+                                name="carrierName"
+                                form={voucherDispatchForm}
+                              />
+                              <CreateTransporterButton
+                                type="icon"
+                                isModal={true}
+                              />
+                            </div>
+                            <div className={actionRowClass}>
+                              <Label className="whitespace-nowrap text-sm font-medium text-slate-600 dark:text-slate-400">
+                                Vehicle No
+                              </Label>
+                              <DeliveryVehicleSelector
+                                name="motorVehicleNo"
+                                form={voucherDispatchForm}
+                              />
+                              <CreateVehicleButton type="icon" isModal={true} />
+                            </div>
+                          </div>
+                          <div className="border-t border-slate-100 pt-4 dark:border-slate-700">
+                            <BillingPreferenceSelector
+                              name="billingPreference"
+                              form={voucherDispatchForm}
+                              gapClass="grid grid-cols-[170px_275px] gap-4 sm:gap-6"
+                              label="Billing Preference"
+                            />
+                          </div>
+                        </div>
+                      </SectionCard>
+                    </TabsContent>
+                  )}
+
+                  {config.find((c) => c.key === 'freight_details')?.value && (
+                    <TabsContent value="freight" className="mt-0 space-y-5">
+                      <FreightCalculator form={voucherDispatchForm} />
+                    </TabsContent>
+                  )}
+                </Tabs>
+              ) : (
+                <div className="flex flex-col gap-5">
                   {config.find((c) => c.key === 'order_details')?.value && (
-                    <div className="grid grid-cols-2 gap-12">
-                      <div>
+                    <SectionCard icon={FileText} title="Order Details">
+                      <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
                         <FormInputField
                           type="text"
                           gapClass={gapClass01}
@@ -208,96 +495,107 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                           name="orderNumber"
                           label="Order Number"
                         />
+                        <div className="space-y-3">
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass}
+                            form={voucherDispatchForm}
+                            name="paymentTerms"
+                            label="Mode / Terms of Payment"
+                          />
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass}
+                            form={voucherDispatchForm}
+                            name="otherReferences"
+                            label="Other References"
+                          />
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass}
+                            form={voucherDispatchForm}
+                            name="termsOfDelivery"
+                            label="Terms of Delivery"
+                          />
+                        </div>
                       </div>
-                      <div className="space-y-2">
-                        <FormInputField
-                          type="text"
-                          gapClass={gapClass}
-                          form={voucherDispatchForm}
-                          name="paymentTerms"
-                          label="Mode/terms of Payment"
-                        />
-                        <FormInputField
-                          type="text"
-                          gapClass={gapClass}
-                          form={voucherDispatchForm}
-                          name="otherReferences"
-                          label="Other references"
-                        />
-                        <FormInputField
-                          type="text"
-                          gapClass={gapClass}
-                          form={voucherDispatchForm}
-                          name="termsOfDelivery"
-                          label="Terms of Delivery"
-                        />
-                      </div>
-                    </div>
+                    </SectionCard>
                   )}
-                </div>
 
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                      Receipt Details
-                    </span>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                      <Switch
-                        checked={
-                          !!config.find((c) => c.key === 'receipt_details')
-                            ?.value
-                        }
-                        onCheckedChange={(checked) =>
-                          updateConfig('receipt_details', checked)
-                        }
-                      />
-                      Show Receipt Details
-                    </label>
-                  </div>
                   {config.find((c) => c.key === 'receipt_details')?.value && (
-                    <div className="grid grid-cols-1 gap-12">
-                      <div className="space-y-2">
-                        <FormInputField
-                          type="text"
-                          gapClass={gapClass02}
-                          form={voucherDispatchForm}
-                          name="receiptDocNo"
-                          label="Receipt Doc No"
-                        />
-                        <FormInputField
-                          type="text"
-                          gapClass={gapClass02}
-                          form={voucherDispatchForm}
-                          name="dispatchedThrough"
-                          label="Dispatched Through"
-                        />
-                        <FormInputField
-                          type="text"
-                          gapClass={gapClass02}
-                          form={voucherDispatchForm}
-                          name="source"
-                          label="Source"
-                        />
-                        <div className="grid grid-cols-[1fr_1fr] gap-12">
+                    <SectionCard icon={MapPin} title="Route & Documentation">
+                      <div className="space-y-4">
+                        <div className={pairRowClass}>
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass02}
+                            form={voucherDispatchForm}
+                            name="receiptDocNo"
+                            label="Receipt Doc No"
+                          />
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass02}
+                            form={voucherDispatchForm}
+                            name="dispatchedThrough"
+                            label="Dispatched Through"
+                          />
+                        </div>
+                        <div className={pairRowClass}>
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass02}
+                            form={voucherDispatchForm}
+                            name="source"
+                            label="Source"
+                          />
                           <FormInputField
                             type="text"
                             gapClass={gapClass02}
                             form={voucherDispatchForm}
                             name="destination"
-                            label="Destination(A)"
+                            label="Destination"
                           />
+                        </div>
+                        <div className={pairRowClass}>
                           <FormInputField
                             type="text"
                             gapClass={gapClass02}
                             form={voucherDispatchForm}
                             name="destinationSecondary"
-                            label="Destination(B)"
+                            label="Destination (B)"
                           />
                         </div>
-                        <div className="grid grid-cols-[1fr_1fr] gap-12">
-                          <div className="grid grid-cols-[200px_220px_50px] items-center gap-4">
-                            <Label>Transporter</Label>
+                        <div className={pairRowClass}>
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass02}
+                            form={voucherDispatchForm}
+                            name="billOfLadingNo"
+                            label="Bill of Lading / LR-RR No"
+                          />
+                          <div className="grid grid-cols-[120px_1fr] items-center gap-3">
+                            <Label className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                              Date:
+                            </Label>
+                            <DateBox
+                              form={voucherDispatchForm}
+                              name="billOfLadingDate"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </SectionCard>
+                  )}
 
+                  {config.find((c) => c.key === 'transport_details')?.value && (
+                    <SectionCard icon={Truck} title="Transport & Billing">
+                      <div className="space-y-4">
+                        <div className={pairRowClass}>
+                          <div className={actionRowClass}>
+                            <Label className="whitespace-nowrap text-sm font-medium text-slate-600 dark:text-slate-400">
+                              Transporter
+                            </Label>
                             <TransporterSelector
                               name="carrierName"
                               form={voucherDispatchForm}
@@ -307,227 +605,53 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                               isModal={true}
                             />
                           </div>
-                          <div>
-                            <div className="hidden">
-                              <FormInputField
-                                type="text"
-                                gapClass={gapClass02}
-                                form={voucherDispatchForm}
-                                name="carrierName"
-                                label="Transporter"
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-[1fr_1fr] gap-12">
-                          <div className="grid grid-cols-[200px_220px_50px] items-center gap-4">
-                            <Label>Vehicle No</Label>
+                          <div className={actionRowClass}>
+                            <Label className="whitespace-nowrap text-sm font-medium text-slate-600 dark:text-slate-400">
+                              Vehicle No
+                            </Label>
                             <DeliveryVehicleSelector
                               name="motorVehicleNo"
                               form={voucherDispatchForm}
                             />
-
                             <CreateVehicleButton type="icon" isModal={true} />
                           </div>
-                          <div>
-                            <div className="hidden">
-                              <FormInputField
-                                type="text"
-                                gapClass={gapClass02}
-                                form={voucherDispatchForm}
-                                name="motorVehicleNo"
-                                label="Motor Vehicle No"
-                              />
-                            </div>
-                          </div>
                         </div>
-
-                        <div className="grid grid-cols-[1fr_1fr] gap-12">
-                          <FormInputField
-                            type="text"
-                            gapClass={gapClass02}
+                        <div className="border-t border-slate-100 pt-4 dark:border-slate-700">
+                          <BillingPreferenceSelector
+                            name="billingPreference"
                             form={voucherDispatchForm}
-                            name="billOfLadingNo"
-                            label="Bill of Lading/LR-RR No"
+                            gapClass="grid grid-cols-[170px_275px] gap-4 sm:gap-6"
+                            label="Billing Preference"
                           />
-
-                          <div className={gapClass04}>
-                            <Label>Date:</Label>
-                            <DateBox
-                              tabIndex={1}
-                              form={voucherDispatchForm}
-                              name="billOfLadingDate"
-                            />
-                          </div>
                         </div>
-
-                        <BillingPreferenceSelector
-                          name="billingPreference"
-                          form={voucherDispatchForm}
-                          gapClass={gapClass02}
-                          label="Billing Preference"
-                        />
                       </div>
-                    </div>
+                    </SectionCard>
                   )}
-                </div>
-                <div className="space-y-2 border-t-2 pt-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                      Freight Details
-                    </span>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                      <Switch
-                        checked={
-                          !!config.find((c) => c.key === 'freight_details')
-                            ?.value
-                        }
-                        onCheckedChange={(checked) =>
-                          updateConfig('freight_details', checked)
-                        }
-                      />
-                      Show Freight Calculator
-                    </label>
-                  </div>
+
                   {config.find((c) => c.key === 'freight_details')?.value && (
                     <FreightCalculator form={voucherDispatchForm} />
                   )}
                 </div>
-              </div>
+              )}
             </Form>
-          </div>
-          <DialogFooter>
-            <Button
-              onClick={handleOnClick}
-              className="h-8 focus:bg-black focus:text-white"
-            >
-              Continue
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </Suspense>
+          </Suspense>
+        </div>
+        <DialogFooter className="border-t border-slate-200 px-6 py-3 dark:border-slate-700">
+          <Button
+            onClick={handleOnClick}
+            disabled={
+              !voucherDispatchForm.watch('totalFare') ||
+              voucherDispatchForm.watch('totalFare')! <= 0 ||
+              !voucherDispatchForm.formState.isDirty
+            }
+            className="h-9 rounded-lg bg-blue-600 px-5 text-xs font-medium text-white shadow-xs transition-all hover:bg-blue-700 hover:shadow-sm active:bg-blue-800 disabled:opacity-50"
+          >
+            Save Changes
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
 export default VoucherDispatchDetail02
-
-type DateBoxProps = {
-  form: UseFormReturn<VoucherDispatchDetailForm>
-
-  name: keyof VoucherDispatchDetailForm
-  tabIndex?: number
-}
-
-const DateBox = (props: DateBoxProps) => {
-  const { form, name } = props
-  const [displayValue, setDisplayValue] = useState<string | null>('')
-
-  const parseAndFormatDate = (input: string): Date | null => {
-    if (!input) return null
-
-    const now = new Date()
-    const parts = input.split(/[./-]/).map((p) => p.trim())
-
-    let day = Number(parts[0])
-    let month = parts[1] ? Number(parts[1]) - 1 : now.getMonth() // month index
-    let year =
-      parts[2] && parts[2].length === 2
-        ? 2000 + Number(parts[2])
-        : parts[2]
-          ? Number(parts[2])
-          : now.getFullYear()
-
-    if (isNaN(day) || day < 1 || day > 31) return null
-    if (isNaN(month) || month < 0 || month > 11) return null
-    if (isNaN(year) || year < 1000) return null
-
-    return new Date(year, month, day)
-  }
-  const parseDate = () => {
-    const parsed = parseAndFormatDate(displayValue!)
-    if (parsed) {
-      form.setValue(name, parsed, { shouldValidate: true, shouldDirty: true })
-      const formatted = parsed.toLocaleDateString('en-GB').replace(/\//g, '-') // DD/MM/YYYY
-      setDisplayValue(formatted)
-      const DBFormat = `${parsed.getFullYear()}-${(parsed.getMonth() + 1).toString().padStart(2, '0')}-${parsed.getDate().toString().padStart(2, '0')}`
-      form.setValue(name, DBFormat, { shouldValidate: true, shouldDirty: true })
-    }
-  }
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-
-      parseDate()
-    }
-  }
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.value === '') {
-      setDisplayValue('')
-      form.setValue(name, null, { shouldValidate: true, shouldDirty: true })
-      return
-    }
-    setDisplayValue(e.target.value)
-  }
-  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    e.preventDefault()
-
-    parseDate()
-    // if (parsed) {
-    //     form.setValue(name, parsed, { shouldValidate: true, shouldDirty: true });
-    //     const formatted = parsed.toLocaleDateString("en-GB").replace(/\//g, '-'); // DD/MM/YYYY
-    //     setDisplayValue(formatted);
-    //     const DBFormat = `${parsed.getFullYear()}-${(parsed.getMonth() + 1).toString().padStart(2, '0')}-${parsed.getDate().toString().padStart(2, '0')}`
-    //     form.setValue(name, DBFormat, { shouldValidate: true, shouldDirty: true });
-    // }
-  }
-
-  useEffect(() => {
-    const formValue = form.watch(name)
-    if (formValue) {
-      let parsed: Date
-
-      if (typeof formValue === 'string' || typeof formValue === 'number') {
-        parsed = new Date(formValue)
-      } else if (formValue instanceof Date) {
-        parsed = formValue
-      } else {
-        return // not a valid date type
-      }
-
-      if (!isNaN(parsed.getTime())) {
-        const formatted = parsed.toLocaleDateString('en-GB').replace(/\//g, '-')
-        setDisplayValue(formatted)
-      }
-    } else {
-      setDisplayValue('')
-    }
-    parseDate()
-  }, [form.watch(name)])
-
-  return (
-    <>
-      {/* {form.watch(name)} {displayValue} */}
-      <Input
-        type="text"
-        placeholder="__-__-____"
-        value={displayValue!}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        onBlur={handleBlur}
-      />
-      <span className="hidden">
-        <FormInputField
-          type="date"
-          form={form}
-          label=""
-          noLabel
-          gapClass="grid-cols-[1fr] gap-0  "
-          name={name}
-        />
-      </span>
-    </>
-  )
-}

@@ -17,12 +17,16 @@ export const getData = async (apiPath: string, config?: AxiosRequestConfig) => {
       throw err
     })
 }
-export const postData = async (apiPath: string, payload: object) => {
+export const postData = async (
+  apiPath: string,
+  payload: object,
+  options?: { silent?: boolean },
+) => {
   // console.log(apiPath, removeEmptyStrings(payload))
   return await axiosClient
     .post(apiPath, removeEmptyStrings(payload))
     .then((response) => {
-      successHandler(response)
+      if (!options?.silent) successHandler(response)
       return response.data
     })
     .catch((err) => {
@@ -31,12 +35,16 @@ export const postData = async (apiPath: string, payload: object) => {
       throw err
     })
 }
-export const putData = async (apiPath: string, payload: object) => {
+export const putData = async (
+  apiPath: string,
+  payload: object,
+  options?: { silent?: boolean },
+) => {
   console.log(apiPath, removeEmptyStrings(payload))
   return await axiosClient
     .put(apiPath, removeEmptyStrings(payload))
     .then((response) => {
-      successHandler(response)
+      if (!options?.silent) successHandler(response)
       return response.data
     })
     .catch((err) => {

@@ -62,7 +62,8 @@ const PartyDetails = () => {
           <Button
             variant="outline"
             size={'sm'}
-            className="py-1! focus:bg-black focus:text-white"
+            disabled={!form.watch('partyLedger.id')}
+            className="py-1! focus:bg-black focus:text-white disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Party Details
           </Button>

@@ -15,6 +15,7 @@ import type { ReceiptNoteForm } from '../../../data/schema'
 import PartyDetails from '../party-details'
 import { PartyLedgerCombobox } from './party-ledger-combo-box'
 import type { AccountLedger } from '@/features/modules/account_ledger/data/schema'
+import { Button } from '@/components/ui/button'
 
 type FormProps = {
   tabIndex?: number
@@ -47,7 +48,7 @@ const PartyLedgerForm = (props: FormProps) => {
               </FormLabel>
               <div
                 className={cn(
-                  form.getValues('partyLedger.id') ? 'w-8/12' : 'w-10/12',
+                  form.getValues('partyLedger.id') ? 'w-8/12' : 'w-8/12',
                   'grid grid-cols-[auto_1fr_100px] gap-2 items-center  ',
                 )}
               >
@@ -57,7 +58,14 @@ const PartyLedgerForm = (props: FormProps) => {
                   tabIndex={tabIndex}
                 />
 
-                {form.getValues('partyLedger.id') && <PartyDetails />}
+                {form.getValues('partyLedger.id') ? <PartyDetails />:<Button
+                            variant="outline"
+                            disabled
+                            size={'sm'}
+                            className="py-1! focus:bg-black focus:text-white"
+                          >
+                            Party Details
+                          </Button>}
               </div>
               <FormMessage className=" col-start-3" />
             </div>

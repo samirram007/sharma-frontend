@@ -3,6 +3,10 @@
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
 import * as React from 'react'
 
+import { useSuspenseQuery } from '@tanstack/react-query'
+import type { UseFormReturn } from 'react-hook-form'
+import type { VoucherDispatchDetailForm } from '@/features/modules/voucher/data-schema/voucher-schema'
+import type { DeliveryVehicle } from '@/features/modules/delivery_vehicle/data/schema'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -22,15 +26,9 @@ import {
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { capitalizeAllWords } from '@/utils/removeEmptyStrings'
-import type { UseFormReturn } from 'react-hook-form'
-
-import { useSuspenseQuery } from '@tanstack/react-query'
-
-import type { VoucherDispatchDetailForm } from '@/features/modules/voucher/data-schema/voucher-schema'
 
 import { deliveryVehicleQueryOptions } from '@/features/modules/delivery_vehicle/data/queryOptions'
-import type { DeliveryVehicle } from '@/features/modules/delivery_vehicle/data/schema'
-import { computeFare } from '@/features/modules/voucher/shared/freight-fare'
+import { computeFare } from '../../../../shared/freight-fare'
 
 interface Props {
   form: UseFormReturn<VoucherDispatchDetailForm>
@@ -40,6 +38,15 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
   const lastKeyRef = React.useRef<string | null>(null)
   const [open, setOpen] = React.useState(false)
   const [value, setValue] = React.useState(form.getValues(name)?.toString())
+  const watchedVehicleNo = form.watch(name)
+
+  // Sync the label with the form value — re-runs when motorVehicleNo changes
+  // externally (e.g. a vehicle picked from the Transporter selector) so the
+  // button label always reflects the immediate selection.
+  React.useEffect(() => {
+    const formValue = form.getValues(name)?.toString() ?? ''
+    setValue(formValue)
+  }, [form, name, open, watchedVehicleNo])
 
   const carrierName = form.watch('carrierName')
 
@@ -68,6 +75,12 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
       setOpen(true)
       return
     }
+    // Setting a vehicle also sets its transporter so the two selectors stay
+    // in sync and an invalid transporter/vehicle combination cannot occur.
+    const transporterName =
+      selectedVehicle.transporter?.name ??
+      form.getValues('carrierName')?.toString()
+
     // Fall back to the current form values so a vehicle without a
     // configured rate/place never wipes what the user already entered.
     const rateValue = selectedVehicle.rate ?? form.getValues('rate')
@@ -82,6 +95,7 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
     // updates and recompute the fare from the vehicle's rate — the
     // Freight Calculator keeps it in sync when it is mounted.
     form.setValue(name, value, { shouldDirty: true })
+    form.setValue('carrierName', transporterName, { shouldDirty: true })
     form.setValue('rate', rateValue, { shouldDirty: true })
     form.setValue('source', sourceValue, { shouldDirty: true })
     form.setValue('destination', destinationValue, { shouldDirty: true })
@@ -128,8 +142,10 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
 
   const frameworks = deliveryVehiclesFiltered?.map(
     (deliveryVehicle: DeliveryVehicle) => ({
-      label: deliveryVehicle.vehicleNumber!,
-      value: deliveryVehicle.vehicleNumber!,
+      label: `${deliveryVehicle.vehicleNumber} ${deliveryVehicle.transporter?.name ? '— ' + capitalizeAllWords(deliveryVehicle.transporter.name) : ''}`,
+      value: deliveryVehicle.vehicleNumber,
+      searchValue:
+        `${deliveryVehicle.vehicleNumber} ${deliveryVehicle.transporter?.name ?? ''}`.toLowerCase(),
     }),
   )
 
@@ -164,22 +180,28 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
           <CommandList className=" max-h-full">
             <CommandEmpty>No vehicle found.</CommandEmpty>
             <CommandGroup>
-              {frameworks.map((framework: { label: string; value: string }) => (
-                <CommandItem
-                  className="min-w-full"
-                  key={framework.value}
-                  value={framework.value}
-                  onSelect={() => handleSelect(framework.value)}
-                >
-                  <CheckIcon
-                    className={cn(
-                      'mr-2 h-4 w-4',
-                      value === framework.value ? 'opacity-100' : 'opacity-0',
-                    )}
-                  />
-                  {framework.label}
-                </CommandItem>
-              ))}
+              {frameworks.map(
+                (framework: {
+                  label: string
+                  value: string
+                  searchValue: string
+                }) => (
+                  <CommandItem
+                    className="min-w-full"
+                    key={framework.value}
+                    value={framework.searchValue}
+                    onSelect={() => handleSelect(framework.value)}
+                  >
+                    <CheckIcon
+                      className={cn(
+                        'mr-2 h-4 w-4',
+                        value === framework.value ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                    {framework.label}
+                  </CommandItem>
+                ),
+              )}
             </CommandGroup>
           </CommandList>
         </Command>

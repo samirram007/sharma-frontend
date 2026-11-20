@@ -3,6 +3,9 @@
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
 import * as React from 'react'
 
+import { billingPreferenceSchema } from '@/features/modules/voucher/data-schema/voucher-schema'
+import type { VoucherDispatchDetailForm } from '@/features/modules/voucher/data-schema/voucher-schema'
+import type { UseFormReturn } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -22,13 +25,8 @@ import {
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { capitalizeAllWords } from '@/utils/removeEmptyStrings'
-import type { UseFormReturn } from 'react-hook-form'
 
 import { Label } from '@/components/ui/label'
-import {
-  billingPreferenceSchema,
-  type VoucherDispatchDetailForm,
-} from '@/features/modules/voucher/data-schema/voucher-schema'
 
 interface Props {
   form: UseFormReturn<VoucherDispatchDetailForm>
@@ -52,8 +50,8 @@ export const BillingPreferenceSelector = ({
       return
     }
 
-    // Atomic update
-    form.setValue(name, value)
+    // Mark the field dirty so the Save Changes button enables.
+    form.setValue(name, value, { shouldDirty: true })
 
     setValue(value)
     setOpen(false)
@@ -86,8 +84,13 @@ export const BillingPreferenceSelector = ({
   }))
 
   return (
-    <div className={gapClass}>
-      <Label htmlFor="" className="  text-sm font-medium text-gray-700 mb-1">
+    <div
+      className={cn(
+        'grid grid-cols-1 items-start space-y-0 gap-x-4 gap-y-2 sm:items-center sm:gap-y-1',
+        gapClass,
+      )}
+    >
+      <Label htmlFor="" className="text-sm font-medium">
         {label ?? 'Billing Preference'}
       </Label>
       <Sheet open={open} onOpenChange={setOpen}>

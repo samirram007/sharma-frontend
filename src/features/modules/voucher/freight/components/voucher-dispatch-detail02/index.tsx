@@ -131,10 +131,7 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
       return
     }
     const dispatchData = voucherDispatchForm.getValues()
-    if (!dispatchData.totalFare || dispatchData.totalFare <= 0) {
-      toast.message('Total fare must be greater than zero')
-      return
-    }
+    const isZeroFare = !dispatchData.totalFare || dispatchData.totalFare <= 0
 
     const sanitizedData = {
       ...dispatchData,
@@ -143,16 +140,25 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
         dispatchData.voucherId === null
           ? undefined
           : dispatchData.voucherId?.toString(),
+      // Suppress the dataClient success toast when a zero-fare warning will
+      // be shown instead (consolidated single notification).
+      silent: isZeroFare,
     }
 
     saveVoucherDispatchDetail(sanitizedData, {
       onSuccess: () => {
-        toast.message('Dispatch details saved successfully')
+        if (isZeroFare) {
+          // Single consolidated warning that carries the success details —
+          // no separate success toast is shown for zero-fare saves.
+          toast.warning(
+            'Dispatch details saved successfully. Warning: total fare is zero — saved with no fare.',
+          )
+        }
         onOpenChange(false)
       },
       onError: (error) => {
+        // dataClient already toasts validation/network errors.
         console.error('Failed to save dispatch details:', error)
-        toast.message('Failed to save dispatch details')
       },
     })
   }
@@ -198,148 +204,168 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
   ])
 
   return (
-    <Suspense fallback={<Loader className="animate-spin" />}>
-      <Dialog
-        open={open}
-        onOpenChange={(state) => {
-          onOpenChange(state)
-        }}
-      >
-        <DialogTrigger asChild>
-          {triggerLabel ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              title="Dispatch Details"
-            >
-              <Truck className="mr-1 h-3.5 w-3.5" />
-              {triggerLabel}
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 w-8 min-w-0 rounded-lg border-slate-300 p-0 text-xs font-bold text-slate-600 shadow-xs transition-all hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 active:bg-blue-100 dark:border-slate-600 dark:text-slate-400 dark:hover:border-blue-500 dark:hover:bg-blue-950/30 dark:hover:text-blue-400"
-              title="Dispatch Details"
-            >
-              D
-            </Button>
-          )}
-        </DialogTrigger>
-        <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
-          <DialogHeader className="border-b border-slate-200 pb-3 dark:border-slate-700">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Truck className="h-5 w-5 text-blue-600" />
-                <DialogTitle className="text-lg font-semibold text-slate-800 dark:text-slate-200">
-                  Dispatch Details
-                </DialogTitle>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('tabbed')}
-                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${viewMode === 'tabbed' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
-                  title="Tabbed view"
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                  Tabs
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('single')}
-                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${viewMode === 'single' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
-                  title="Single page view"
-                >
-                  <List className="h-3.5 w-3.5" />
-                  All
-                </button>
-                <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300"
-                      title="Section visibility settings"
-                    >
-                      <Settings className="h-3.5 w-3.5" />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className="w-56 p-3">
-                    <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Section Visibility
-                    </h4>
-                    <div className="flex flex-col gap-2.5">
-                      <label className="flex items-center justify-between">
-                        <span className="text-sm text-slate-700 dark:text-slate-300">
-                          Order Details
-                        </span>
-                        <Switch
-                          checked={
-                            !!config.find((c) => c.key === 'order_details')
-                              ?.value
-                          }
-                          onCheckedChange={(checked) =>
-                            updateConfig('order_details', checked)
-                          }
-                        />
-                      </label>
-                      <label className="flex items-center justify-between">
-                        <span className="text-sm text-slate-700 dark:text-slate-300">
-                          Transport Details
-                        </span>
-                        <Switch
-                          checked={
-                            !!config.find((c) => c.key === 'transport_details')
-                              ?.value
-                          }
-                          onCheckedChange={(checked) =>
-                            updateConfig('transport_details', checked)
-                          }
-                        />
-                      </label>
-                      <label className="flex items-center justify-between">
-                        <span className="text-sm text-slate-700 dark:text-slate-300">
-                          Receipt Details
-                        </span>
-                        <Switch
-                          checked={
-                            !!config.find((c) => c.key === 'receipt_details')
-                              ?.value
-                          }
-                          onCheckedChange={(checked) =>
-                            updateConfig('receipt_details', checked)
-                          }
-                        />
-                      </label>
-                      <label className="flex items-center justify-between">
-                        <span className="text-sm text-slate-700 dark:text-slate-300">
-                          Freight Details
-                        </span>
-                        <Switch
-                          checked={
-                            !!config.find((c) => c.key === 'freight_details')
-                              ?.value
-                          }
-                          onCheckedChange={(checked) =>
-                            updateConfig('freight_details', checked)
-                          }
-                        />
-                      </label>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+    <Dialog
+      open={open}
+      onOpenChange={(state) => {
+        if (state) {
+          // Reset to the current record's data every time the dialog opens,
+          // so a previously-viewed record (or a reused table cell) never
+          // leaks stale cached data into this one.
+          voucherDispatchForm.reset({
+            ...voucherDispatchDefaultValues,
+            voucherId: deliveryNoteId as number,
+            freightBasis,
+            weight,
+            weightUnitId,
+            rate,
+            rateUnitId,
+            source,
+          })
+        }
+        onOpenChange(state)
+      }}
+    >
+      <DialogTrigger asChild>
+        {triggerLabel ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8"
+            title="Dispatch Details"
+          >
+            <Truck className="mr-1 h-3.5 w-3.5" />
+            {triggerLabel}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 min-w-0 rounded-lg border-slate-300 px-2 text-xs font-semibold text-slate-600 shadow-xs transition-all hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 active:bg-blue-100 dark:border-slate-600 dark:text-slate-400 dark:hover:border-blue-500 dark:hover:bg-blue-950/30 dark:hover:text-blue-400"
+            title="Dispatch Details"
+          >
+            Dispatch Details
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
+        <DialogHeader className="border-b border-slate-200 pb-3 dark:border-slate-700">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Truck className="h-5 w-5 text-blue-600" />
+              <DialogTitle className="text-lg font-semibold text-slate-800 dark:text-slate-200">
+                Dispatch Details
+              </DialogTitle>
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Fill in the dispatch and freight details below, then click Save to
-              apply.
-            </p>
-          </DialogHeader>
-          <div
-            ref={dispatchRef}
-            className="flex-1 overflow-y-auto -mx-6 px-6 py-4"
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setViewMode('tabbed')}
+                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${viewMode === 'tabbed' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
+                title="Tabbed view"
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Tabs
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('single')}
+                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${viewMode === 'single' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
+                title="Single page view"
+              >
+                <List className="h-3.5 w-3.5" />
+                All
+              </button>
+              <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300"
+                    title="Section visibility settings"
+                  >
+                    <Settings className="h-3.5 w-3.5" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-56 p-3">
+                  <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Section Visibility
+                  </h4>
+                  <div className="flex flex-col gap-2.5">
+                    <label className="flex items-center justify-between">
+                      <span className="text-sm text-slate-700 dark:text-slate-300">
+                        Order Details
+                      </span>
+                      <Switch
+                        checked={
+                          !!config.find((c) => c.key === 'order_details')?.value
+                        }
+                        onCheckedChange={(checked) =>
+                          updateConfig('order_details', checked)
+                        }
+                      />
+                    </label>
+                    <label className="flex items-center justify-between">
+                      <span className="text-sm text-slate-700 dark:text-slate-300">
+                        Transport Details
+                      </span>
+                      <Switch
+                        checked={
+                          !!config.find((c) => c.key === 'transport_details')
+                            ?.value
+                        }
+                        onCheckedChange={(checked) =>
+                          updateConfig('transport_details', checked)
+                        }
+                      />
+                    </label>
+                    <label className="flex items-center justify-between">
+                      <span className="text-sm text-slate-700 dark:text-slate-300">
+                        Receipt Details
+                      </span>
+                      <Switch
+                        checked={
+                          !!config.find((c) => c.key === 'receipt_details')
+                            ?.value
+                        }
+                        onCheckedChange={(checked) =>
+                          updateConfig('receipt_details', checked)
+                        }
+                      />
+                    </label>
+                    <label className="flex items-center justify-between">
+                      <span className="text-sm text-slate-700 dark:text-slate-300">
+                        Freight Details
+                      </span>
+                      <Switch
+                        checked={
+                          !!config.find((c) => c.key === 'freight_details')
+                            ?.value
+                        }
+                        onCheckedChange={(checked) =>
+                          updateConfig('freight_details', checked)
+                        }
+                      />
+                    </label>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Fill in the dispatch and freight details below, then click Save to
+            apply.
+          </p>
+        </DialogHeader>
+        <div
+          ref={dispatchRef}
+          className="flex-1 overflow-y-auto -mx-6 px-6 py-4"
+        >
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-8">
+                <Loader className="h-6 w-6 animate-spin text-slate-400" />
+              </div>
+            }
           >
             <Form {...voucherDispatchForm}>
               {viewMode === 'tabbed' ? (
@@ -677,24 +703,20 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                 </div>
               )}
             </Form>
-          </div>
-          <DialogFooter className="border-t border-slate-200 px-6 py-3 dark:border-slate-700">
-            <Button
-              onClick={handleOnClick}
-              disabled={
-                isPending ||
-                !voucherDispatchForm.watch('totalFare') ||
-                voucherDispatchForm.watch('totalFare')! <= 0
-              }
-              className="h-9 rounded-lg bg-blue-600 px-5 text-xs font-medium text-white shadow-xs transition-all hover:bg-blue-700 hover:shadow-sm active:bg-blue-800 disabled:opacity-50"
-            >
-              {isPending && <Loader className="mr-2 h-4 w-4 animate-spin" />}
-              Save Changes
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </Suspense>
+          </Suspense>
+        </div>
+        <DialogFooter className="border-t border-slate-200 px-6 py-3 dark:border-slate-700">
+          <Button
+            onClick={handleOnClick}
+            disabled={isPending || !voucherDispatchForm.formState.isDirty}
+            className="h-9 rounded-lg bg-blue-600 px-5 text-xs font-medium text-white shadow-xs transition-all hover:bg-blue-700 hover:shadow-sm active:bg-blue-800 disabled:opacity-50"
+          >
+            {isPending && <Loader className="mr-2 h-4 w-4 animate-spin" />}
+            Save Changes
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

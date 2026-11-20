@@ -1,8 +1,13 @@
 'use client'
 
-import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
+import { ChevronsUpDownIcon, Truck } from 'lucide-react'
 import * as React from 'react'
 
+import { useSuspenseQuery } from '@tanstack/react-query'
+import type { UseFormReturn } from 'react-hook-form'
+import type { VoucherDispatchDetailForm } from '@/features/modules/voucher/data-schema/voucher-schema'
+import type { Transporter } from '@/features/modules/transporter/data/schema'
+import type { DeliveryVehicle } from '@/features/modules/delivery_vehicle/data/schema'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -22,14 +27,10 @@ import {
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { capitalizeAllWords } from '@/utils/removeEmptyStrings'
-import type { UseFormReturn } from 'react-hook-form'
-
-import { useSuspenseQuery } from '@tanstack/react-query'
 
 import { transporterQueryOptions } from '@/features/modules/transporter/data/queryOptions'
-import type { Transporter } from '@/features/modules/transporter/data/schema'
+import { deliveryVehicleQueryOptions } from '@/features/modules/delivery_vehicle/data/queryOptions'
 import { useGlobalContext } from '@/features/global/contexts/global-context'
-import type { VoucherDispatchDetailForm } from '@/features/modules/voucher/data-schema/voucher-schema'
 
 interface Props {
   form: UseFormReturn<VoucherDispatchDetailForm>
@@ -42,18 +43,54 @@ export const TransporterSelector = ({ form, name }: Props) => {
   const [open, setOpen] = React.useState(false)
   const [value, setValue] = React.useState(form.getValues(name)?.toString())
 
+  // Sync the label with the form value — the dialog re-mounts this per row and
+  // a saved carrierName can arrive after mount; without this the button shows
+  // "Select transporter..." even though a transporter is stored.
+  React.useEffect(() => {
+    const formValue = form.getValues(name)?.toString() ?? ''
+    setValue(formValue)
+  }, [form, name, open])
+
   const { data: transporters } = useSuspenseQuery(transporterQueryOptions())
+  const { data: deliveryVehicles } = useSuspenseQuery(
+    deliveryVehicleQueryOptions(),
+  )
 
-  const handleSelect = (value: string) => {
+  const currentVehicleNo = form.getValues('motorVehicleNo')?.toString() ?? ''
+
+  const handleSelectTransporter = (selectedName: string) => {
     const selectedTransporter = transporters.data?.find(
-      (transporter: Transporter) => transporter.name === value,
+      (t: Transporter) => t.name === selectedName,
     )
-    setTransporter(selectedTransporter || null)
-    form.setValue(name, value)
+    if (!selectedTransporter) return
 
-    setValue(value)
+    setTransporter(selectedTransporter)
+    form.setValue(name, selectedName, { shouldDirty: true })
+    setValue(selectedName)
+
+    // Keep the current vehicle only if it belongs to the newly selected
+    // transporter; otherwise clear it so the combination stays valid.
+    const currentVehicle = deliveryVehicles.data?.find(
+      (v: DeliveryVehicle) => v.vehicleNumber === currentVehicleNo,
+    )
+    if (!currentVehicle || currentVehicle.transporter?.name !== selectedName) {
+      form.setValue('motorVehicleNo', undefined, { shouldDirty: true })
+    }
+
     setOpen(false)
-    // focusNext();
+  }
+
+  const handleSelectVehicle = (vehicle: DeliveryVehicle) => {
+    const transporter = vehicle.transporter
+    if (!transporter) return
+
+    setTransporter(transporter)
+    form.setValue(name, transporter.name, { shouldDirty: true })
+    setValue(transporter.name)
+    form.setValue('motorVehicleNo', vehicle.vehicleNumber, {
+      shouldDirty: true,
+    })
+    setOpen(false)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -77,10 +114,34 @@ export const TransporterSelector = ({ form, name }: Props) => {
     // ✅ Only now open
     setOpen(true)
   }
-  const frameworks = transporters.data?.map((transporter: Transporter) => ({
-    label: capitalizeAllWords(transporter.name!),
-    value: transporter.name!.toString(),
-  }))
+
+  const transporterItems: {
+    label: string
+    name: string
+    value: string
+    kind: 'transporter'
+  }[] =
+    transporters.data?.map((t: Transporter) => ({
+      label: capitalizeAllWords(t.name!),
+      name: t.name!,
+      value: t.name!.toLowerCase(),
+      kind: 'transporter',
+    })) ?? []
+
+  const vehicleItems: {
+    label: string
+    value: string
+    kind: 'vehicle'
+    vehicle: DeliveryVehicle
+  }[] =
+    deliveryVehicles.data?.map((v: DeliveryVehicle) => ({
+      label: `${v.vehicleNumber} ${
+        v.transporter?.name ? '— ' + capitalizeAllWords(v.transporter.name) : ''
+      }`,
+      value: `${v.vehicleNumber} ${v.transporter?.name ?? ''}`.toLowerCase(),
+      kind: 'vehicle',
+      vehicle: v,
+    })) ?? []
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -94,8 +155,8 @@ export const TransporterSelector = ({ form, name }: Props) => {
           onKeyDown={handleKeyDown}
         >
           {value
-            ? frameworks.find(
-                (framework: { value: string }) => framework.value === value,
+            ? transporterItems?.find(
+                (item) => item.value === value.toLowerCase(),
               )?.label
             : 'Select transporter...'}
           <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -105,31 +166,58 @@ export const TransporterSelector = ({ form, name }: Props) => {
         <SheetHeader>
           <SheetTitle>Search Transporter</SheetTitle>
           <SheetDescription>
-            Select the transporter for this delivery vehicle.
+            Select a transporter, or search for a vehicle to assign its
+            transporter and vehicle together.
           </SheetDescription>
         </SheetHeader>
         <Command className="rounded-lg border shadow-md min-w-full">
-          <CommandInput placeholder="Search transporter..." />
+          <CommandInput placeholder="Search transporter or vehicle..." />
           <CommandList className=" max-h-full">
-            <CommandEmpty>No transporter found.</CommandEmpty>
-            <CommandGroup>
-              {frameworks.map((framework: { label: string; value: string }) => (
-                <CommandItem
-                  className="min-w-full"
-                  key={framework.value}
-                  value={framework.label.toLowerCase()}
-                  onSelect={() => handleSelect(framework.value)}
-                >
-                  <CheckIcon
-                    className={cn(
-                      'mr-2 h-4 w-4',
-                      value === framework.value ? 'opacity-100' : 'opacity-0',
-                    )}
-                  />
-                  {framework.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            <CommandEmpty>No match found.</CommandEmpty>
+            {transporterItems.length > 0 ? (
+              <CommandGroup>
+                <span className="cmdk-group-heading">Transporters</span>
+                {transporterItems.map((item) => (
+                  <CommandItem
+                    className="min-w-full"
+                    key={item.value}
+                    value={item.value}
+                    onSelect={() => handleSelectTransporter(item.name)}
+                  >
+                    <Truck
+                      className={cn(
+                        'mr-2 h-4 w-4 shrink-0 opacity-50',
+                        value === item.value ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                    {item.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ) : null}
+            {vehicleItems.length > 0 ? (
+              <CommandGroup>
+                <span className="cmdk-group-heading">Vehicles</span>
+                {vehicleItems.map((item) => (
+                  <CommandItem
+                    className="min-w-full"
+                    key={item.value}
+                    value={item.value}
+                    onSelect={() => handleSelectVehicle(item.vehicle)}
+                  >
+                    <Truck
+                      className={cn(
+                        'mr-2 h-4 w-4 shrink-0 opacity-50',
+                        value === item.vehicle.vehicleNumber
+                          ? 'opacity-100'
+                          : 'opacity-0',
+                      )}
+                    />
+                    {item.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ) : null}
           </CommandList>
         </Command>
       </SheetContent>

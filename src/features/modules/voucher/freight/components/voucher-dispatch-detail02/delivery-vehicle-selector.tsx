@@ -38,14 +38,15 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
   const lastKeyRef = React.useRef<string | null>(null)
   const [open, setOpen] = React.useState(false)
   const [value, setValue] = React.useState(form.getValues(name)?.toString())
+  const watchedVehicleNo = form.watch(name)
 
-  // Sync the label with the form value — the saved vehicle number can arrive
-  // after mount (row switch / dialog reopen); without this the button shows
-  // "Select vehicle..." even though a vehicle is stored.
+  // Sync the label with the form value — re-runs when motorVehicleNo changes
+  // externally (e.g. a vehicle picked from the Transporter selector) so the
+  // button label always reflects the immediate selection.
   React.useEffect(() => {
     const formValue = form.getValues(name)?.toString() ?? ''
     setValue(formValue)
-  }, [form, name, open])
+  }, [form, name, open, watchedVehicleNo])
 
   const carrierName = form.watch('carrierName')
 
@@ -74,6 +75,12 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
       setOpen(true)
       return
     }
+    // Setting a vehicle also sets its transporter so the two selectors stay
+    // in sync and an invalid transporter/vehicle combination cannot occur.
+    const transporterName =
+      selectedVehicle.transporter?.name ??
+      form.getValues('carrierName')?.toString()
+
     // Fall back to the current form values so a vehicle without a
     // configured rate/place never wipes what the user already entered.
     const rateValue = selectedVehicle.rate ?? form.getValues('rate')
@@ -88,6 +95,7 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
     // updates and recompute the fare from the vehicle's rate — the
     // Freight Calculator keeps it in sync when it is mounted.
     form.setValue(name, value, { shouldDirty: true })
+    form.setValue('carrierName', transporterName, { shouldDirty: true })
     form.setValue('rate', rateValue, { shouldDirty: true })
     form.setValue('source', sourceValue, { shouldDirty: true })
     form.setValue('destination', destinationValue, { shouldDirty: true })
@@ -134,8 +142,10 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
 
   const frameworks = deliveryVehiclesFiltered?.map(
     (deliveryVehicle: DeliveryVehicle) => ({
-      label: deliveryVehicle.vehicleNumber,
+      label: `${deliveryVehicle.vehicleNumber} ${deliveryVehicle.transporter?.name ? '— ' + capitalizeAllWords(deliveryVehicle.transporter.name) : ''}`,
       value: deliveryVehicle.vehicleNumber,
+      searchValue:
+        `${deliveryVehicle.vehicleNumber} ${deliveryVehicle.transporter?.name ?? ''}`.toLowerCase(),
     }),
   )
 
@@ -170,22 +180,28 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
           <CommandList className=" max-h-full">
             <CommandEmpty>No vehicle found.</CommandEmpty>
             <CommandGroup>
-              {frameworks.map((framework: { label: string; value: string }) => (
-                <CommandItem
-                  className="min-w-full"
-                  key={framework.value}
-                  value={framework.value}
-                  onSelect={() => handleSelect(framework.value)}
-                >
-                  <CheckIcon
-                    className={cn(
-                      'mr-2 h-4 w-4',
-                      value === framework.value ? 'opacity-100' : 'opacity-0',
-                    )}
-                  />
-                  {framework.label}
-                </CommandItem>
-              ))}
+              {frameworks.map(
+                (framework: {
+                  label: string
+                  value: string
+                  searchValue: string
+                }) => (
+                  <CommandItem
+                    className="min-w-full"
+                    key={framework.value}
+                    value={framework.searchValue}
+                    onSelect={() => handleSelect(framework.value)}
+                  >
+                    <CheckIcon
+                      className={cn(
+                        'mr-2 h-4 w-4',
+                        value === framework.value ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                    {framework.label}
+                  </CommandItem>
+                ),
+              )}
             </CommandGroup>
           </CommandList>
         </Command>

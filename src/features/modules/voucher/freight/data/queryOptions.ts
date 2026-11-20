@@ -88,14 +88,18 @@ export const useFreightMutation = () => {
 export const useVoucherDispatchDetailMutation = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (data: VoucherDispatchDetailForm & { id?: number }) => {
-      console.log('data', data)
-      if (data.id) {
+    mutationFn: async (
+      data: VoucherDispatchDetailForm & { id?: number; silent?: boolean },
+    ) => {
+      // `silent` is a client-side flag (e.g. a zero-fare warning is shown
+      // instead of the dataClient success toast) — never send it to the API.
+      const { silent, ...payload } = data
+      if (payload.id) {
         // Update if id exists
-        return await updateVoucherDispatchDetailService(data)
+        return await updateVoucherDispatchDetailService(payload, { silent })
       }
       // Otherwise create
-      return await storeVoucherDispatchDetailService(data)
+      return await storeVoucherDispatchDetailService(payload, { silent })
     },
     onSuccess: () => {
       // Freight list AND the delivery-note queries (summary dialog, Day Book

@@ -51,7 +51,7 @@ const HeaderComponent: React.FC<{}> = () => {
   )
 
   return (
-    <div className="sticky top-0 z-10 ">
+    <div className="sticky top-0 z-30">
       <div className="    max-w-full rounded-xl border border-white/60 bg-white/70 shadow-sm backdrop-blur-md dark:border-white/8 dark:bg-card dark:shadow-black/40 dark:backdrop-blur-md">
         <Header className="rounded-t-xl bg-transparent  border-b-2 border-white/60 dark:border-white/8">
           <TopNav links={links} allowedRoutes={allowedRoutes} />

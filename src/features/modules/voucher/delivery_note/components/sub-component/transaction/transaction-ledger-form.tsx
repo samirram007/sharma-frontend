@@ -16,6 +16,7 @@ import {
 import type { DeliveryNoteForm } from '../../../data/schema'
 import { TransactionLedgerCombobox } from './transaction-ledger-combo-box'
 import VoucherDispatchDetail02 from '../voucher-dispatch-detail02'
+import { Button } from '@/components/ui/button'
 
 interface TransactionLedgerFormProps {
   form: UseFormReturn<DeliveryNoteForm>
@@ -45,7 +46,7 @@ const TransactionLedgerForm = (props: TransactionLedgerFormProps) => {
               <FormLabel className=" text-right">Stock Ledger</FormLabel>
               <div
                 className={cn(
-                  form.getValues('transactionLedger.id') ? 'w-8/12' : 'w-10/12',
+                  form.getValues('transactionLedger.id') ? 'w-8/12' : 'w-8/12',
                   'grid grid-cols-[auto_1fr_100px] gap-2 items-center  ',
                 )}
               >
@@ -55,9 +56,17 @@ const TransactionLedgerForm = (props: TransactionLedgerFormProps) => {
                   transactionLedgers={transactionLedgers?.data}
                 />
 
-                {form.getValues('transactionLedger.id') && (
+                {form.getValues('transactionLedger.id') ? (
                   <VoucherDispatchDetail02 form={form} />
-                )}
+                ) :  <Button
+            variant="outline"
+            disabled
+            size="sm"
+            className="h-8 min-w-0 rounded-lg border-slate-300 px-2 text-xs font-semibold text-slate-600 shadow-xs transition-all hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 active:bg-blue-100 dark:border-slate-600 dark:text-slate-400 dark:hover:border-blue-500 dark:hover:bg-blue-950/30 dark:hover:text-blue-400"
+            title="Dispatch Details"
+          >
+            Dispatch Details
+          </Button>}
               </div>
               <FormMessage className=" col-start-3" />
             </div>

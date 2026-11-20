@@ -103,17 +103,23 @@ async function updateFreightService(data: any) {
   return await putData(`${API_PATH}/${data.id}`, data)
 }
 
-async function storeVoucherDispatchDetailService(data: any) {
+async function storeVoucherDispatchDetailService(
+  data: any,
+  options?: { silent?: boolean },
+) {
   // Placeholder for actual implementation
   console.log('storeVoucherDispatchDetailService', data)
   Promise.resolve()
-  return await postData(`/voucher_dispatch_details`, data)
+  return await postData(`/voucher_dispatch_details`, data, options)
 }
-async function updateVoucherDispatchDetailService(data: any) {
+async function updateVoucherDispatchDetailService(
+  data: any,
+  options?: { silent?: boolean },
+) {
   // Placeholder for actual implementation
   // console.log(data)
   Promise.resolve()
-  return await putData(`/voucher_dispatch_details/${data.id}`, data)
+  return await putData(`/voucher_dispatch_details/${data.id}`, data, options)
 }
 
 /** Payload for locking (postponing) a delivery note from the freight grid. */

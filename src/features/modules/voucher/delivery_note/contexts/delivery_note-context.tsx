@@ -12,6 +12,7 @@ const CONFIG_STORAGE_KEY = 'deliveryNoteDispatchSectionConfig'
 
 const defaultConfig: ConfigItem[] = [
   { key: 'order_details', value: false },
+  { key: 'transport_details', value: true },
   { key: 'receipt_details', value: true },
   { key: 'freight_details', value: true },
   { key: 'freight_method', value: 2 },
