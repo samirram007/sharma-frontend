@@ -129,14 +129,23 @@ describe('Day Book delivery challan preview', () => {
       Array.from(itemTable?.querySelectorAll('thead th') ?? []).map(
         (header) => header.textContent,
       ),
-    ).toEqual(['No. Bags / Qty', 'Particulars', 'Rate Per MT', 'Total'])
+    ).toEqual([
+      'Sl.',
+      'Particulars',
+      'No. Bags / Qty',
+      'Rate Per MT',
+      'Total',
+    ])
     const itemRow = itemTable?.querySelector('tbody tr')
-    expect(itemRow?.children[0].textContent).toBe('220 BAG')
-    expect(itemRow?.children[2].textContent).toBe('₹250.00')
-    expect(itemRow?.children[3].textContent).toBe('₹2,750.50')
+    expect(itemRow?.children[0].textContent).toBe('1')
+    expect(itemRow?.children[2].textContent).toBe('220 BAG')
+    expect(itemRow?.children[3].textContent).toBe('₹250.00')
+    expect(itemRow?.children[4].textContent).toBe('₹2,750.50')
     const totalRow = itemTable?.querySelector('tfoot tr')
-    expect(totalRow?.children[0].textContent).toBe('220 BAG')
-    expect(totalRow?.children[3].textContent).toBe('₹2,750.50')
+    expect(totalRow?.children[0].textContent).toBe('')
+    expect(totalRow?.children[1].textContent).toBe('Total')
+    expect(totalRow?.children[2].textContent).toBe('220 BAG')
+    expect(totalRow?.children[4].textContent).toBe('₹2,750.50')
     expect(itemTable?.nextElementSibling?.textContent).toContain(
       'Mode of Payment',
     )

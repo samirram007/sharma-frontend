@@ -37,9 +37,16 @@ interface Props {
   currentRow?: DeliveryVehicle
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Called with the created vehicle after a successful create. */
+  onCreated?: (vehicle: DeliveryVehicle) => void
 }
 
-export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
+export function ActionDialog({
+  currentRow,
+  open,
+  onOpenChange,
+  onCreated,
+}: Props) {
   const isEdit = !!currentRow
   const queryClient = useQueryClient()
   const mutateVehicle = useMutation({
@@ -56,9 +63,11 @@ export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
         return await storeDeliveryVehicleService(data)
       }
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       // console.log(data, 'Account Nature saved successfully!')
       queryClient.invalidateQueries({ queryKey: ['delivery_vehicles'] })
+      const created = (response as { data?: DeliveryVehicle } | undefined)?.data
+      if (created && !isEdit) onCreated?.(created)
       form.reset()
       form.resetField('isEdit')
       form.setFocus('vehicleNumber')

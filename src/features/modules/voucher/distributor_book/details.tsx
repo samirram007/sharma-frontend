@@ -75,7 +75,11 @@ const StockJournalPanel = ({ data }: { data?: DistributorBookDetailsList }) => {
                           >
                             <p>{entry?.stockItem?.name}</p>
                             <p>{godownEntry?.godown?.name}</p>
-                            <p>{godownEntry?.batchNo} </p>
+                            <p>
+                              {entry?.stockItem?.isMaintainBatch === false
+                                ? ''
+                                : godownEntry?.batchNo}{' '}
+                            </p>
                             <p>
                               {godownEntry?.billingQuantity}{' '}
                               {entry?.stockItem?.stockUnit?.code}{' '}

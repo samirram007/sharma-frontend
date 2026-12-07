@@ -9,7 +9,7 @@ const withJournalVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchJournalService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${JOURNAL_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchJournalByIdService(id: number) {

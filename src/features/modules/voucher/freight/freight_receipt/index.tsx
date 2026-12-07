@@ -8,7 +8,13 @@ import { date_format } from '../../../../../utils/removeEmptyStrings'
 import {
   freightReceiptQueryOptions,
   useFreightReceiptMutation,
+  useUpdateFreightReceiptMutation,
 } from './data/queryOptions'
+import { fetchFreightReceiptByIdService } from './data/api'
+import {
+  FreightReceiptPrintButton,
+  FreightReceiptStatementPrintButton,
+} from './freight-receipt-print'
 import { freightReceiptSchema } from './data/schema'
 import FreightReceiptProvider, {
   useFreightReceiptContext,
@@ -18,6 +24,7 @@ import type { FreightVoucherSchema } from '../data/schema'
 import type { VoucherSchema } from '../../data-schema/voucher-schema'
 import type { FreightReceiptForm } from './data/schema'
 import { Badge } from '@/components/ui/badge'
+import { IconEdit, IconLoader2 } from '@tabler/icons-react'
 
 import { Form } from '@/components/ui/form'
 import FormInputField from '@/components/form-input-field'
@@ -36,15 +43,22 @@ const FreightReceipt = (props: FreightReceiptProps) => {
   return (
     <FreightReceiptProvider>
       <ReceiptVoucherEntry freight={freight} />
-      <PaymentList freightId={freight.id!} />
+      <PaymentList freight={freight} />
     </FreightReceiptProvider>
   )
 }
 
 export default FreightReceipt
 
-const PaymentList = ({ freightId }: { freightId: number }) => {
-  const { totalReceipts, setTotalReceipts } = useFreightReceiptContext()
+const PaymentList = ({ freight }: { freight: FreightVoucherSchema }) => {
+  const freightId = freight.id!
+  const {
+    totalReceipts,
+    setTotalReceipts,
+    editingReceipt,
+    setEditingReceipt,
+  } = useFreightReceiptContext()
+  const [loadingReceiptId, setLoadingReceiptId] = useState<number | null>(null)
   const freightReceipts = useQuery(
     freightReceiptQueryOptions(freightId, 'freight_receipt_list'),
   )
@@ -53,7 +67,8 @@ const PaymentList = ({ freightId }: { freightId: number }) => {
     if (freightReceipts.data?.data) {
       setTotalReceipts(
         freightReceipts.data.data.reduce(
-          (acc: number, receipt: VoucherSchema) => acc + receipt.amount!,
+          (acc: number, receipt: VoucherSchema) =>
+            acc + Number(receipt.amount ?? 0),
           0,
         ),
       )
@@ -61,63 +76,188 @@ const PaymentList = ({ freightId }: { freightId: number }) => {
   }, [freightReceipts.data, totalReceipts])
 
   if (freightReceipts.isPending)
-    return <SkeletonTable colCount={4} rowCount={2} />
+    return <SkeletonTable colCount={5} rowCount={2} />
+
+  const handleEdit = async (receipt: VoucherSchema) => {
+    if (!receipt.id) return
+    setLoadingReceiptId(receipt.id)
+    try {
+      // List rows omit voucher entries; the edit form needs the two ledgers.
+      const response = await fetchFreightReceiptByIdService(receipt.id)
+      setEditingReceipt(response.data)
+    } finally {
+      setLoadingReceiptId(null)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-2 px-4 border-t pt-2 border-gray-200 text-sm">
-      <Badge variant={'outline'}>
-        Payment count: {freightReceipts?.data?.data?.length}
-      </Badge>
-      <div className="grid grid-cols-[200px_150px_1fr_100px] text-sm bg-accent font-semibold">
+      <div className="flex items-center justify-between">
+        <Badge variant={'outline'}>
+          Payment count: {freightReceipts?.data?.data?.length}
+        </Badge>
+        <FreightReceiptStatementPrintButton
+          receipts={freightReceipts.data?.data ?? []}
+          freight={freight}
+          totalReceipts={totalReceipts}
+        />
+      </div>
+      <div className="grid grid-cols-[200px_150px_1fr_100px_90px] text-sm bg-accent font-semibold">
         <div className="text-center">Receipt No</div>
         <div>Receipt Date</div>
         <div>Payment Mode</div>
         <div className="text-right">Amount</div>
+        <div className="text-center">Action</div>
       </div>
 
       {freightReceipts.data?.data?.map(
         (payment: VoucherSchema, index: number) => (
-          <div key={index} className="grid grid-cols-[200px_150px_1fr_100px]">
+          <div
+            key={payment.id ?? index}
+            className={cn(
+              'grid grid-cols-[200px_150px_1fr_100px_90px] items-center rounded-sm px-1',
+              editingReceipt?.id === payment.id && 'bg-blue-950/30',
+            )}
+          >
             <div className="text-center ">{payment.voucherNo}</div>
             <div>{date_format(payment.voucherDate)}</div>
-            <div> </div>
-            <div className="text-right">{payment.amount?.toFixed(2)}</div>
+            <div>
+              {(payment as any).paymentMode ??
+                (payment as any).payment_mode ??
+                '-'}
+            </div>
+            <div className="text-right">
+              {(Number(payment.amount ?? 0)).toFixed(2)}
+            </div>
+            <div className="flex items-center justify-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                title="Edit receipt"
+                disabled={
+                  loadingReceiptId === payment.id || payment.isVoided === true
+                }
+                onClick={() => handleEdit(payment)}
+              >
+                {loadingReceiptId === payment.id ? (
+                  <IconLoader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <IconEdit className="h-4 w-4" />
+                )}
+              </Button>
+              <FreightReceiptPrintButton
+                receipt={payment}
+                freight={freight}
+                totalReceipts={totalReceipts}
+              />
+            </div>
           </div>
         ),
       )}
-      <div className="grid grid-cols-[1fr_100px] text-sm bg-accent font-semibold">
+      <div className="grid grid-cols-[1fr_100px_90px] text-sm bg-accent font-semibold">
         <div className="text-right pr-4">Total: </div>
         <div className="text-right">{totalReceipts?.toFixed(2)}</div>
+        <div />
       </div>
     </div>
   )
 }
 
 const ReceiptVoucherEntry = ({ freight }: FreightReceiptProps) => {
-  const { totalReceipts } = useFreightReceiptContext()
+  const {
+    totalReceipts,
+    editingReceipt,
+    setEditingReceipt,
+  } = useFreightReceiptContext()
 
-  const { mutate: createFreightReceipt, isPending } =
+  const { mutate: createFreightReceipt, isPending: isCreating } =
     useFreightReceiptMutation()
+  const { mutate: updateFreightReceipt, isPending: isUpdating } =
+    useUpdateFreightReceiptMutation()
+  const isPending = isCreating || isUpdating
   const [isLimiting, setIsLimiting] = useState(0)
+
+  // While editing, the receipt's current amount is still part of
+  // `totalReceipts`; add it back so lowering/raising within the bill's face
+  // value is allowed instead of being measured against itself.
+  const editingAmount = Number(editingReceipt?.amount ?? 0)
+  const balance = Math.max(
+    freight.amount - totalReceipts + (editingReceipt ? editingAmount : 0),
+    0,
+  )
+
+  const blankValues = (): FreightReceiptForm => ({
+    receiptId: undefined,
+    freightId: freight?.id!,
+    receiptNo: '',
+    receiptDate: freight?.voucherDate
+      ? new Date(freight.voucherDate)
+      : new Date(),
+    amount: freight?.amount - totalReceipts || 0,
+    partyLedgerId: freight?.partyLedger?.id || 0,
+    transactionLedgerId: 1000001,
+    paymentMode: 'cash',
+    remarks: '',
+  })
 
   const form = useForm<FreightReceiptForm>({
     resolver: zodResolver(freightReceiptSchema) as Resolver<FreightReceiptForm>,
-    defaultValues: {
-      receiptId: undefined,
-      freightId: freight?.id!,
-      receiptNo: '',
-      receiptDate: new Date(),
-      amount: freight?.amount - totalReceipts || 0,
-      partyLedgerId: freight?.partyLedger?.id || 0,
-      transactionLedgerId: 1000001,
-      paymentMode: 'cash',
-      remarks: '',
-    },
+    defaultValues: blankValues(),
   })
   const amount = form.watch('amount')
 
+  const resetToAdd = () => {
+    setEditingReceipt(null)
+    form.reset(blankValues())
+  }
+
+  // Load the selected receipt into the entry form for editing.
+  useEffect(() => {
+    if (!editingReceipt) return
+
+    const entries = editingReceipt.voucherEntries ?? []
+    const debitEntry = entries.find((entry) =>
+      Number(entry.debit ?? 0),
+    )
+    const creditEntry = entries.find((entry) =>
+      Number(entry.credit ?? 0),
+    )
+    const rawMode = String(
+      (editingReceipt as any).paymentMode ??
+        (editingReceipt as any).payment_mode ??
+        'cash',
+    ).toLowerCase()
+    const paymentModes = [
+      'cash',
+      'cheque',
+      'bank_transfer',
+      'credit_card',
+      'other',
+    ] as const
+    const paymentMode = (paymentModes as readonly string[]).includes(rawMode)
+      ? (rawMode as (typeof paymentModes)[number])
+      : 'cash'
+
+    form.reset({
+      receiptId: editingReceipt.id ?? undefined,
+      freightId: freight.id!,
+      receiptNo: editingReceipt.voucherNo ?? '',
+      receiptDate: editingReceipt.voucherDate
+        ? new Date(editingReceipt.voucherDate)
+        : new Date(),
+      amount: Number(editingReceipt.amount ?? 0),
+      partyLedgerId:
+        creditEntry?.accountLedgerId ?? freight?.partyLedger?.id ?? 0,
+      transactionLedgerId: debitEntry?.accountLedgerId ?? 1000001,
+      paymentMode,
+      remarks: editingReceipt.remarks ?? '',
+    })
+  }, [editingReceipt, freight.id, freight?.partyLedger?.id, form])
+
   const handleSubmit = (data: FreightReceiptForm) => {
-    if (data.amount > freight.amount - totalReceipts) {
+    if (data.amount > balance) {
       form.setError('amount', { message: 'Amount cannot exceed balance' })
       // setIsLimiting(1000);
       return
@@ -137,32 +277,26 @@ const ReceiptVoucherEntry = ({ freight }: FreightReceiptProps) => {
       return
     }
 
-    createFreightReceipt(data, {
-      onSuccess: () => {
-        console.log('onSuccess')
-        form.reset({
-          receiptId: undefined,
-          freightId: freight?.id!,
-          receiptNo: '',
-          receiptDate: freight?.voucherDate
-            ? new Date(freight.voucherDate)
-            : undefined,
-          amount: freight?.amount - totalReceipts || 0,
-          partyLedgerId: freight?.partyLedger?.id || 0,
-          transactionLedgerId: 1000001,
-          paymentMode: 'cash',
-          remarks: '',
-        })
-      },
-      onError: () => {
-        form.reset()
-        setIsLimiting(0)
-      },
-    })
+    const onSuccess = () => {
+      resetToAdd()
+    }
+    const onError = () => {
+      setEditingReceipt(null)
+      form.reset(blankValues())
+      setIsLimiting(0)
+    }
+
+    if (data.receiptId) {
+      updateFreightReceipt(
+        { receiptId: data.receiptId, data },
+        { onSuccess, onError },
+      )
+    } else {
+      createFreightReceipt(data, { onSuccess, onError })
+    }
   }
   useEffect(() => {
     if (amount && freight?.amount) {
-      const balance = freight.amount - totalReceipts
       if (amount > balance) {
         form.setValue('amount', balance, {
           shouldValidate: true,
@@ -170,7 +304,7 @@ const ReceiptVoucherEntry = ({ freight }: FreightReceiptProps) => {
         })
       }
     }
-  }, [amount, totalReceipts, freight?.amount, form])
+  }, [amount, balance, freight?.amount, form])
 
   useEffect(() => {
     if (isLimiting) {
@@ -194,6 +328,11 @@ const ReceiptVoucherEntry = ({ freight }: FreightReceiptProps) => {
                 <div className="text-sm flex flex-col justify-between mb-4">
                   <div className=" font-bold underline decoration-1 decoration-red-500">
                     Freight Details :{' '}
+                    {editingReceipt && (
+                      <span className="ml-2 rounded bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
+                        Editing {editingReceipt.voucherNo}
+                      </span>
+                    )}
                   </div>
                   <div className="grid grid-cols-[100px_5px_200px]">
                     <span>Freight No</span>
@@ -209,6 +348,18 @@ const ReceiptVoucherEntry = ({ freight }: FreightReceiptProps) => {
                     <span>Amount:</span>
                     <span>:</span>
                     <span>{freight.amount.toFixed(2)}</span>
+                  </div>
+                  <div className="grid grid-cols-[100px_5px_200px]">
+                    <span>Already Paid:</span>
+                    <span>:</span>
+                    <span>{totalReceipts.toFixed(2)}</span>
+                  </div>
+                  <div className="grid grid-cols-[100px_5px_200px]">
+                    <span>Balance:</span>
+                    <span>:</span>
+                    <span>
+                      {Math.max(freight.amount - totalReceipts, 0).toFixed(2)}
+                    </span>
                   </div>
                   <div className="grid grid-cols-[100px_5px_200px]">
                     <span>Date:</span>
@@ -292,25 +443,40 @@ const ReceiptVoucherEntry = ({ freight }: FreightReceiptProps) => {
                 </div>
               </div>
               <div className="grid   justify-end items-start  col-span-2 ">
-                <Button
-                  type="button"
-                  variant={'outline'}
-                  onClick={() => handleSubmit(form.getValues())}
-                  className={cn(
-                    'btn btn-primary w-full border-2 border-blue-600',
-                    isPending || amount === 0 || isLimiting > 0
-                      ? 'cursor-not-allowed opacity-70'
-                      : 'hover:bg-blue-600 hover:text-white',
-                    'focus:bg-gray-800 focus:text-gray-50',
+                <div className="flex items-center justify-end gap-2">
+                  {editingReceipt && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={resetToAdd}
+                      className="btn btn-primary border-2 border-gray-500"
+                      disabled={isPending}
+                    >
+                      Cancel Edit
+                    </Button>
                   )}
-                  disabled={isPending || amount === 0 || isLimiting > 0}
-                >
-                  {isPending || isLimiting > 0 ? (
-                    <SkeletonButton />
-                  ) : (
-                    'Save Receipt'
-                  )}
-                </Button>
+                  <Button
+                    type="button"
+                    variant={'outline'}
+                    onClick={() => handleSubmit(form.getValues())}
+                    className={cn(
+                      'btn btn-primary border-2 border-blue-600',
+                      isPending || amount === 0 || isLimiting > 0
+                        ? 'cursor-not-allowed opacity-70'
+                        : 'hover:bg-blue-600 hover:text-white',
+                      'focus:bg-gray-800 focus:text-gray-50',
+                    )}
+                    disabled={isPending || amount === 0 || isLimiting > 0}
+                  >
+                    {isPending || isLimiting > 0 ? (
+                      <SkeletonButton />
+                    ) : editingReceipt ? (
+                      'Update Receipt'
+                    ) : (
+                      'Save Receipt'
+                    )}
+                  </Button>
+                </div>
               </div>
             </form>
           </Form>

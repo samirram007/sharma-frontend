@@ -89,6 +89,15 @@ export const StockItemCombobox = ({
       { shouldValidate: true, shouldDirty: true }, // optional but recommended
     )
 
+    // A batch belongs to the previously selected item — clear any batch
+    // carried on the godown rows so a batch-maintained item's batch can
+    // never leak onto an item that does not maintain batches.
+    const godownEntries =
+      form.getValues('stockJournalGodownEntries') ?? []
+    godownEntries.forEach((_entry, i) => {
+      form.setValue(`stockJournalGodownEntries.${i}.batchNo`, '')
+    })
+
     // setValue(value);
     setOpen(false)
     requestAnimationFrame(() => focusNextFocusable())

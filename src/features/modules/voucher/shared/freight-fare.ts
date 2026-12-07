@@ -20,12 +20,24 @@ export type FareInputs = {
   insuranceCharges?: number | string | null
   otherCharges?: number | string | null
   discount?: number | string | null
-  /** Present on dispatch-detail payloads; deliberately ignored by the math (the base row is subtracted separately). */
+  /**
+   * A saved freight charge. `rate` is persisted with 2 decimals, so
+   * rate × weight cannot reproduce every entered total (5910 ÷ 11 = 537.27,
+   * and 537.27 × 11 = 5909.97). When the saved charge agrees with
+   * rate × weight within that rounding drift it is kept as the base fare, so a
+   * stored total stays exactly what was saved on reload.
+   */
   freightCharges?: number | string | null
 }
 
+/**
+ * Base fare = rate × weight (0 when either input is missing or zero), rounded
+ * to 2 decimal places so `freightCharges` stays a stable money value
+ * (537.27 × 11 must be 5909.97, not 5909.969999999999). A saved charge that
+ * only differs by the 2dp rate rounding is preserved instead — see
+ * reconcileFreightCharge.
+ */
 export type FareResult = {
-  /** Base fare = rate × weight (0 when either input is missing or zero). */
   baseFare: number
   /**
    * Total fare = base fare + additional charges − discount.
@@ -34,11 +46,50 @@ export type FareResult = {
   totalFare: number
 }
 
+/** Round to paise. */
+const round2 = (value: number) => Math.round(value * 100) / 100
+
+/**
+ * Largest drift a 2-decimal rate can introduce: ±₹0.005 per billed unit.
+ * The epsilon absorbs binary floating-point noise at the boundary.
+ */
+const rateRoundingDrift = (measure: number) =>
+  (Math.abs(measure) || 1) * 0.005 + 1e-9
+
+/**
+ * Keep a saved freight charge when it merely reflects the 2dp rate rounding of
+ * rate × weight; otherwise use the freshly computed fare (the user changed the
+ * rate, weight or charge and is owed the new figure).
+ */
+export function reconcileFreightCharge(
+  computedBaseFare: number,
+  savedCharge: FareInputs['freightCharges'],
+  weight: FareInputs['weight'],
+): number {
+  const saved = Number(savedCharge)
+
+  if (!(saved > 0)) {
+    return computedBaseFare
+  }
+
+  return Math.abs(saved - computedBaseFare) <= rateRoundingDrift(Number(weight))
+    ? round2(saved)
+    : computedBaseFare
+}
+
 export function computeFare(input: FareInputs): FareResult {
-  const baseFare =
+  const computedBaseFare =
     Number(input.rate) > 0 && Number(input.weight) > 0
-      ? Number(input.rate) * Number(input.weight)
+      ? round2(Number(input.rate) * Number(input.weight))
       : 0
+
+  // A saved total wins over rate × weight when the gap is only rate rounding —
+  // see reconcileFreightCharge.
+  const baseFare = reconcileFreightCharge(
+    computedBaseFare,
+    input.freightCharges,
+    input.weight,
+  )
 
   const loading = Number(input.loadingCharges) || 0
   const unloading = Number(input.unloadingCharges) || 0
@@ -52,7 +103,7 @@ export function computeFare(input: FareInputs): FareResult {
 
   return {
     baseFare,
-    totalFare: Math.round(Math.max(0, total) * 100) / 100,
+    totalFare: round2(Math.max(0, total)),
   }
 }
 
@@ -111,5 +162,5 @@ export function computeSenderFreightCharge(
     return 0
   }
 
-  return rate * measure
+  return round2(rate * measure)
 }

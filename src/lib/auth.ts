@@ -110,6 +110,40 @@ export function requireRole(
 }
 
 /**
+ * Creates a `beforeLoad` guard that lets a user through when they hold ANY of
+ * the given role codes or ANY of the given permission codes.
+ *
+ * Used by pages that are reachable outside their menu section (e.g. the
+ * Reversing Journal opened from a Day Book void badge) — the full-access
+ * roles pass even when the menu that normally hosts the page is hidden.
+ */
+export function requireAnyRoleOrPermission(
+  roleCodes: string[],
+  permissionCodes: string[],
+) {
+  return async ({ context, location, cause }: GuardInput) => {
+    if (cause === 'preload') return
+    const codes =
+      context.auth?.user?.roles
+        ?.map((role) => role.code)
+        .filter((code): code is string => Boolean(code)) ?? []
+    const hasRole = codes.some((code) => roleCodes.includes(code))
+    const hasPermission = permissionCodes.some((permission) =>
+      context.auth?.permissions?.includes(permission),
+    )
+    if (!hasRole && !hasPermission) {
+      setForbiddenRoute({
+        attemptedPath: location?.pathname,
+        pageName: 'Reversing Journal',
+        permissionCodes: permissionCodes.length
+          ? permissionCodes
+          : roleCodes,
+      } satisfies ForbiddenDetails)
+    }
+  }
+}
+
+/**
  * Role codes allowed to create or edit opening stock vouchers.
  *
  * Opening stock is a one-time-per-fiscal-year setup entry: only super admin /

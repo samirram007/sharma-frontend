@@ -9,7 +9,7 @@ const withReverseJournalVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchReverseJournalService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${REVERSE_JOURNAL_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchReverseJournalByIdService(id: number) {

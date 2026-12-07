@@ -4,6 +4,7 @@ import {
   computeNetAdjustment,
   computeRateFromCharge,
   computeSenderFreightCharge,
+  reconcileFreightCharge,
   type FareInputs,
 } from './freight-fare'
 import { buildChargeRows } from './fare-breakdown'
@@ -48,6 +49,14 @@ describe('computeFare — Freight Calculator fare math', () => {
   it('floors the total at 0 when the discount exceeds the fare', () => {
     const result = computeFare({ rate: 100, weight: 10, discount: 5000 })
     expect(result.totalFare).toBe(0)
+  })
+
+  it('rounds the base fare to 2 decimal places (stable on reload)', () => {
+    // 537.27 × 11 in binary floating point is 5909.969999999999 — the
+    // persisted/displayed freight charge must be 5909.97 instead of drifting.
+    const result = computeFare({ rate: 537.27, weight: 11 })
+    expect(result.baseFare).toBe(5909.97)
+    expect(String(result.baseFare)).toBe('5909.97')
   })
 
   it('rounds the total to 2 decimal places', () => {
@@ -173,6 +182,81 @@ describe('computeRateFromCharge — manual Freight Charges → Rate', () => {
 
   it('coerces string inputs', () => {
     expect(computeRateFromCharge('6000', '15')).toBe(400)
+  })
+})
+
+describe('saved freight charge survives reload (2dp rate rounding)', () => {
+  it('keeps a stored total that rate × weight can only approximate', () => {
+    // 5910 ÷ 11 = 537.2727… persists as a 2dp rate of 537.27, whose product is
+    // 5909.97. The saved 5910.00 must survive reopening the dispatch detail.
+    const result = computeFare({
+      rate: 537.27,
+      weight: 11,
+      freightCharges: 5910,
+    })
+    expect(result.baseFare).toBe(5910)
+    expect(result.totalFare).toBe(5910)
+    expect(result.totalFare - 1080).toBe(4830)
+  })
+
+  it('still recomputes when the saved charge is genuinely stale', () => {
+    // Rate edited to 600 after 5910 was saved — the new rate wins.
+    expect(
+      computeFare({ rate: 600, weight: 11, freightCharges: 5910 }).baseFare,
+    ).toBe(6600)
+    // Weight edited to 12 — the saved 11 MT total no longer applies.
+    expect(
+      computeFare({ rate: 537.27, weight: 12, freightCharges: 5910 }).baseFare,
+    ).toBe(6447.24)
+  })
+
+  it('keeps every saved total through the 2dp rate round trip', () => {
+    const charges = [0.99, 100, 999.99, 1000, 2500.5, 5910, 12345.67]
+    const weights = [0.3333, 0.75, 1, 3, 7, 11, 11.005, 15, 22.5, 100]
+
+    for (const charge of charges) {
+      for (const weight of weights) {
+        // What the user typed: charge ÷ weight, persisted by the API as
+        // decimal(15,2). Rate × weight is then only an approximation.
+        const savedRate =
+          Math.round(computeRateFromCharge(charge, weight) * 100) / 100
+        const reloaded = computeFare({
+          rate: savedRate,
+          weight,
+          freightCharges: charge,
+        })
+
+        expect(
+          reloaded.baseFare,
+          `${charge} on ${weight} Mt at ${savedRate}/Mt`,
+        ).toBe(charge)
+      }
+    }
+  })
+
+  it('does not mask an edit that is larger than the rate rounding drift', () => {
+    // Half a paisa per Mt is the most a 2dp rate can hide: 0.055 on 11 Mt.
+    // One paisa more on the rate must recompute the charge.
+    expect(
+      computeFare({ rate: 537.28, weight: 11, freightCharges: 5910 }).baseFare,
+    ).toBe(5910.08)
+    expect(
+      computeFare({ rate: 537.27, weight: 11.01, freightCharges: 5910 })
+        .baseFare,
+    ).toBe(5915.34)
+  })
+
+  it('ignores a saved charge when there is no rate or weight left', () => {
+    expect(
+      computeFare({ rate: 0, weight: 11, freightCharges: 5910 }).baseFare,
+    ).toBe(0)
+    expect(computeFare({ weight: 11, freightCharges: 5910 }).baseFare).toBe(0)
+  })
+
+  it('reconcileFreightCharge falls back to the computed fare without a saved charge', () => {
+    expect(reconcileFreightCharge(5909.97, null, 11)).toBe(5909.97)
+    expect(reconcileFreightCharge(5909.97, 0, 11)).toBe(5909.97)
+    expect(reconcileFreightCharge(5909.97, '5910', 11)).toBe(5910)
   })
 })
 

@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/contexts/AuthContext'
  * App\Http\Middleware\RequireFeaturePermission::SUPERADMIN_ROLE_CODES, so the
  * UI never hides an action the backend would still allow.
  */
-const BYPASS_ROLE_CODES = new Set(['SUPER_ADMIN', 'DEVELOPER'])
+const BYPASS_ROLE_CODES = new Set(['SUPER_ADMIN', 'ADMIN', 'DEVELOPER'])
 
 export type DeliveryLockPermissions = {
   /** See whether a delivery is postponed (locked) or released. */

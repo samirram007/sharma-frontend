@@ -89,6 +89,7 @@ import { Route as ProtectedAdministrationLayoutApp_moduleIndexRouteImport } from
 import { Route as ProtectedauthUserFiscalYearLayoutIndexRouteImport } from './routes/_protected/(auth)/user-fiscal-year/_layout/index'
 import { Route as ProtectedTransactionsProviderVouchersLayoutRouteImport } from './routes/_protected/transactions/_provider/vouchers/_layout'
 import { Route as ProtectedTransactionsProviderFreightLayoutRouteImport } from './routes/_protected/transactions/_provider/freight/_layout'
+import { Route as ProtectedReportsStock_summaryLayoutStockReportRouteImport } from './routes/_protected/reports/stock_summary/_layout/stock-report'
 import { Route as ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRouteImport } from './routes/_protected/reports/stock_summary/_layout/stock-in-hand-zone-wise'
 import { Route as ProtectedReportsStock_summaryLayoutStockInHandVoucherWiseRouteImport } from './routes/_protected/reports/stock_summary/_layout/stock-in-hand-voucher-wise'
 import { Route as ProtectedReportsStock_summaryLayoutStockInHandItemWiseRouteImport } from './routes/_protected/reports/stock_summary/_layout/stock-in-hand-item-wise'
@@ -844,6 +845,12 @@ const ProtectedTransactionsProviderFreightLayoutRoute =
     id: '/freight/_layout',
     path: '/freight',
     getParentRoute: () => ProtectedTransactionsProviderRoute,
+  } as any)
+const ProtectedReportsStock_summaryLayoutStockReportRoute =
+  ProtectedReportsStock_summaryLayoutStockReportRouteImport.update({
+    id: '/stock-report',
+    path: '/stock-report',
+    getParentRoute: () => ProtectedReportsStock_summaryLayoutRoute,
   } as any)
 const ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRoute =
   ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRouteImport.update({
@@ -2076,6 +2083,7 @@ export interface FileRoutesByFullPath {
   '/reports/stock_summary/stock-in-hand-item-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandItemWiseRoute
   '/reports/stock_summary/stock-in-hand-voucher-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandVoucherWiseRoute
   '/reports/stock_summary/stock-in-hand-zone-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRoute
+  '/reports/stock_summary/stock-report': typeof ProtectedReportsStock_summaryLayoutStockReportRoute
   '/transactions/freight': typeof ProtectedTransactionsProviderFreightLayoutRouteWithChildren
   '/transactions/vouchers': typeof ProtectedTransactionsProviderVouchersLayoutRouteWithChildren
   '/user-fiscal-year/': typeof ProtectedauthUserFiscalYearLayoutIndexRoute
@@ -2326,6 +2334,7 @@ export interface FileRoutesByTo {
   '/reports/stock_summary/stock-in-hand-item-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandItemWiseRoute
   '/reports/stock_summary/stock-in-hand-voucher-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandVoucherWiseRoute
   '/reports/stock_summary/stock-in-hand-zone-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRoute
+  '/reports/stock_summary/stock-report': typeof ProtectedReportsStock_summaryLayoutStockReportRoute
   '/user-fiscal-year': typeof ProtectedauthUserFiscalYearLayoutIndexRoute
   '/administration/app_module': typeof ProtectedAdministrationLayoutApp_moduleIndexRoute
   '/administration/app_module_feature': typeof ProtectedAdministrationLayoutApp_module_featureIndexRoute
@@ -2566,6 +2575,7 @@ export interface FileRoutesById {
   '/_protected/reports/stock_summary/_layout/stock-in-hand-item-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandItemWiseRoute
   '/_protected/reports/stock_summary/_layout/stock-in-hand-voucher-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandVoucherWiseRoute
   '/_protected/reports/stock_summary/_layout/stock-in-hand-zone-wise': typeof ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRoute
+  '/_protected/reports/stock_summary/_layout/stock-report': typeof ProtectedReportsStock_summaryLayoutStockReportRoute
   '/_protected/transactions/_provider/freight/_layout': typeof ProtectedTransactionsProviderFreightLayoutRouteWithChildren
   '/_protected/transactions/_provider/vouchers/_layout': typeof ProtectedTransactionsProviderVouchersLayoutRouteWithChildren
   '/_protected/(auth)/user-fiscal-year/_layout/': typeof ProtectedauthUserFiscalYearLayoutIndexRoute
@@ -2835,6 +2845,7 @@ export interface FileRouteTypes {
     | '/reports/stock_summary/stock-in-hand-item-wise'
     | '/reports/stock_summary/stock-in-hand-voucher-wise'
     | '/reports/stock_summary/stock-in-hand-zone-wise'
+    | '/reports/stock_summary/stock-report'
     | '/transactions/freight'
     | '/transactions/vouchers'
     | '/user-fiscal-year/'
@@ -3085,6 +3096,7 @@ export interface FileRouteTypes {
     | '/reports/stock_summary/stock-in-hand-item-wise'
     | '/reports/stock_summary/stock-in-hand-voucher-wise'
     | '/reports/stock_summary/stock-in-hand-zone-wise'
+    | '/reports/stock_summary/stock-report'
     | '/user-fiscal-year'
     | '/administration/app_module'
     | '/administration/app_module_feature'
@@ -3324,6 +3336,7 @@ export interface FileRouteTypes {
     | '/_protected/reports/stock_summary/_layout/stock-in-hand-item-wise'
     | '/_protected/reports/stock_summary/_layout/stock-in-hand-voucher-wise'
     | '/_protected/reports/stock_summary/_layout/stock-in-hand-zone-wise'
+    | '/_protected/reports/stock_summary/_layout/stock-report'
     | '/_protected/transactions/_provider/freight/_layout'
     | '/_protected/transactions/_provider/vouchers/_layout'
     | '/_protected/(auth)/user-fiscal-year/_layout/'
@@ -4165,6 +4178,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/transactions/freight'
       preLoaderRoute: typeof ProtectedTransactionsProviderFreightLayoutRouteImport
       parentRoute: typeof ProtectedTransactionsProviderRoute
+    }
+    '/_protected/reports/stock_summary/_layout/stock-report': {
+      id: '/_protected/reports/stock_summary/_layout/stock-report'
+      path: '/stock-report'
+      fullPath: '/reports/stock_summary/stock-report'
+      preLoaderRoute: typeof ProtectedReportsStock_summaryLayoutStockReportRouteImport
+      parentRoute: typeof ProtectedReportsStock_summaryLayoutRoute
     }
     '/_protected/reports/stock_summary/_layout/stock-in-hand-zone-wise': {
       id: '/_protected/reports/stock_summary/_layout/stock-in-hand-zone-wise'
@@ -6509,6 +6529,7 @@ interface ProtectedReportsStock_summaryLayoutRouteChildren {
   ProtectedReportsStock_summaryLayoutStockInHandItemWiseRoute: typeof ProtectedReportsStock_summaryLayoutStockInHandItemWiseRoute
   ProtectedReportsStock_summaryLayoutStockInHandVoucherWiseRoute: typeof ProtectedReportsStock_summaryLayoutStockInHandVoucherWiseRoute
   ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRoute: typeof ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRoute
+  ProtectedReportsStock_summaryLayoutStockReportRoute: typeof ProtectedReportsStock_summaryLayoutStockReportRoute
   ProtectedReportsStock_summaryLayoutIndexRoute: typeof ProtectedReportsStock_summaryLayoutIndexRoute
 }
 
@@ -6534,6 +6555,8 @@ const ProtectedReportsStock_summaryLayoutRouteChildren: ProtectedReportsStock_su
       ProtectedReportsStock_summaryLayoutStockInHandVoucherWiseRoute,
     ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRoute:
       ProtectedReportsStock_summaryLayoutStockInHandZoneWiseRoute,
+    ProtectedReportsStock_summaryLayoutStockReportRoute:
+      ProtectedReportsStock_summaryLayoutStockReportRoute,
     ProtectedReportsStock_summaryLayoutIndexRoute:
       ProtectedReportsStock_summaryLayoutIndexRoute,
   }

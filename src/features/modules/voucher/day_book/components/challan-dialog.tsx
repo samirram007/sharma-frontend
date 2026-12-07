@@ -274,7 +274,9 @@ function getChallanItemRows(data: DayBookSchema): ChallanItemRow[] {
         2
       const particulars = [
         ...details,
-        tracking?.batchNo ? `Batch No.: ${tracking.batchNo}` : undefined,
+        item?.isMaintainBatch !== false && tracking?.batchNo
+          ? `Batch No.: ${tracking.batchNo}`
+          : undefined,
         resolvedWeight > 0 && entryIndex === 0 && trackingIndex === 0
           ? `Weight: ${resolvedWeight.toFixed(dispatch?.weightUnit?.noOfDecimalPlaces ?? 2)}${weightUnit ? ` ${weightUnit}` : ''}`
           : undefined,

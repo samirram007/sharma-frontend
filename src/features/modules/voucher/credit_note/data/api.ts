@@ -9,7 +9,7 @@ const withCreditNoteVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchCreditNoteService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${CREDIT_NOTE_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchCreditNoteByIdService(id: number) {

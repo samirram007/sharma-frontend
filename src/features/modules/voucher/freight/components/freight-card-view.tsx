@@ -82,17 +82,61 @@ export function FreightCardView({ data }: FreightCardViewProps) {
         const entries =
           row.stockJournal?.stockJournalEntries?.filter(Boolean) ?? []
 
+        // Payment status (from the freight row; not in the base VoucherSchema).
+        const paymentStatus = String(
+          (row as any).paymentStatus ?? 'unpaid',
+        ).toLowerCase()
+        const paymentBadge =
+          paymentStatus === 'paid'
+            ? {
+                label: 'Paid',
+                cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+              }
+            : paymentStatus === 'partially_paid'
+              ? {
+                  label: 'Partial',
+                  cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+                }
+              : {
+                  label: 'Unpaid',
+                  cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+                }
+
+        // Distance (unit id 2 = km in the delivery-note defaults).
+        const distance =
+          d?.distance != null && Number(d.distance) > 0
+            ? `${Number(d.distance).toLocaleString('en-IN')} km`
+            : null
+
+        // Reference number + date.
+        const reference = row.referenceNo
+          ? `${row.referenceNo}${row.referenceDate ? ` (${date_format(row.referenceDate)})` : ''}`
+          : null
+
+        // Amount (distinct from the computed total fare).
+        const amount = row.amount != null ? Number(row.amount) : null
+
+        // Item + godown counts for the summary chip.
+        const itemCount = entries.length
+        const godownCount = new Set(
+          entries.flatMap(
+            (e) => e?.stockJournalGodownEntries?.map((g) => g?.godownId) ?? [],
+          ),
+        ).size
+
         const hasDetails = Boolean(
-          d &&
-          (d.billOfLadingNo ||
-            d.receiptDocNo ||
-            d.dispatchedThrough ||
-            d.carrierName ||
-            d.motorVehicleNo ||
-            weight ||
-            rate ||
-            d.freightBasis ||
-            activeCharges.length),
+          reference ||
+          amount != null ||
+          (d &&
+            (d.billOfLadingNo ||
+              d.receiptDocNo ||
+              d.dispatchedThrough ||
+              d.carrierName ||
+              d.motorVehicleNo ||
+              weight ||
+              rate ||
+              d.freightBasis ||
+              activeCharges.length)),
         )
 
         return (
@@ -108,6 +152,11 @@ export function FreightCardView({ data }: FreightCardViewProps) {
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${paymentBadge.cls}`}
+                >
+                  {paymentBadge.label}
+                </span>
                 <span
                   className={
                     row.deliveryLocked
@@ -149,7 +198,14 @@ export function FreightCardView({ data }: FreightCardViewProps) {
             <div className="space-y-1 text-xs text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{route || '—'}</span>
+                <span className="truncate">
+                  {route || '—'}
+                  {distance && (
+                    <span className="ml-1 text-muted-foreground/70">
+                      · {distance}
+                    </span>
+                  )}
+                </span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Truck className="h-3.5 w-3.5 shrink-0" />
@@ -164,6 +220,7 @@ export function FreightCardView({ data }: FreightCardViewProps) {
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Dispatch
                 </div>
+                {reference && <DetailRow label="Reference" value={reference} />}
                 {d?.billOfLadingNo && (
                   <DetailRow
                     label="Bill of Lading"
@@ -209,6 +266,12 @@ export function FreightCardView({ data }: FreightCardViewProps) {
                     value={String(d.billingPreference)}
                   />
                 )}
+                {amount != null && (
+                  <DetailRow
+                    label="Amount"
+                    value={`₹${amount.toLocaleString('en-IN')}`}
+                  />
+                )}
               </div>
             )}
 
@@ -216,6 +279,13 @@ export function FreightCardView({ data }: FreightCardViewProps) {
               <div className="space-y-1.5 border-t border-border/60 pt-2">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Items
+                  <span className="ml-1 font-normal normal-case text-muted-foreground/70">
+                    ({itemCount}
+                    {godownCount > 0
+                      ? ` · ${godownCount} godown${godownCount !== 1 ? 's' : ''}`
+                      : ''}
+                    )
+                  </span>
                 </div>
                 {entries.map((entry, index) => {
                   const item = entry?.stockItem

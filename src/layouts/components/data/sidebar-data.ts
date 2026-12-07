@@ -585,6 +585,12 @@ export const sidebarData: SidebarData = {
               requiredFeature: 'STOCKSUMMARY_MENU_VIEW',
             },
             {
+              title: 'Stock Report (Weekly & Monthly)',
+              url: '/reports/stock_summary/stock-report',
+              icon: IconChartBar,
+              requiredFeature: 'STOCK_PERIODIC_REPORT_MENU_VIEW',
+            },
+            {
               title: 'Opening Entry',
               url: '/reports/opening_entry',
               icon: IconDoorEnter,

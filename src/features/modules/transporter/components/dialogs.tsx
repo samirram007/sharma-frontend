@@ -1,43 +1,26 @@
-import { useTransporter } from '../contexts/transporter-context'
 import { ActionDialog } from './action-dialog'
-import { DeleteDialog } from './delete-dialog'
+import { useState } from 'react'
 
-export function Dialogs() {
-  const { open, setOpen, currentRow, setCurrentRow, keyName } = useTransporter()
+type TransporterDialogType = 'invite' | 'add' | 'edit' | 'delete'
+
+interface DialogsProps {
+  initialOpen?: TransporterDialogType
+}
+
+export function Dialogs({ initialOpen }: DialogsProps = {}) {
+  // If initialOpen is provided, use it; otherwise, dialog starts closed
+  const openValue = initialOpen ?? null
+  const [open, setOpen] = useState<TransporterDialogType | null>(openValue)
 
   return (
     <>
-      <ActionDialog
-        key={`${keyName}-add`}
-        open={open === 'add'}
-        onOpenChange={() => setOpen('add')}
-      />
-      {currentRow && (
-        <>
-          <ActionDialog
-            key={`${keyName}-edit-${currentRow.id}`}
-            open={open === 'edit'}
-            onOpenChange={() => {
-              setOpen('edit')
-              setTimeout(() => {
-                setCurrentRow(null)
-              }, 500)
-            }}
-            currentRow={currentRow}
-          />
-
-          <DeleteDialog
-            key={`${keyName}-delete-${currentRow.id}`}
-            open={open === 'delete'}
-            onOpenChange={() => {
-              setOpen('delete')
-              setTimeout(() => {
-                setCurrentRow(null)
-              }, 500)
-            }}
-            currentRow={currentRow}
-          />
-        </>
+      {/* Dialog only renders when explicitly opened */}
+      {open !== null && open === 'add' && (
+        <ActionDialog
+          key="dialogs-add"
+          open={open === 'add'}
+          onOpenChange={() => setOpen('add')}
+        />
       )}
     </>
   )

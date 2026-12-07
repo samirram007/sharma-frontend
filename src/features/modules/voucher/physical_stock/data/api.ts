@@ -9,7 +9,7 @@ const withPhysicalStockVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchPhysicalStockService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${PHYSICAL_STOCK_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchPhysicalStockByIdService(id: number) {

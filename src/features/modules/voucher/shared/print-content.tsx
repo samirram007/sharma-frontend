@@ -308,12 +308,14 @@ export const DeliveryNotePrintContent = (printData: PrintContentData) => {
                     key={godownIndex}
                     className="grid grid-cols-[1fr_150px_150px_150px] gap-2 text-sm"
                   >
-                    <div className="grid grid-cols-[100px_1fr] gap-2">
-                      <div className="text-right">Batch: </div>
-                      <div className="text-left uppercase">
-                        {godownEntry?.batchNo}
+                    {entry?.stockItem?.isMaintainBatch !== false && (
+                      <div className="grid grid-cols-[100px_1fr] gap-2">
+                        <div className="text-right">Batch: </div>
+                        <div className="text-left uppercase">
+                          {godownEntry?.batchNo}
+                        </div>
                       </div>
-                    </div>
+                    )}
                     <div className="text-center">
                       {godownEntry?.actualQuantity}{' '}
                       {entry?.stockItem?.stockUnit?.code}

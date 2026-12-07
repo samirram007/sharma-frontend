@@ -13,6 +13,7 @@ import { useFreight } from '../contexts/freight-context'
 import { voucherDispatchDefaultValues } from '../../delivery_note/data/data'
 import VoucherDispatchDetail01 from './voucher-dispatch-detail01'
 import VoucherDispatchDetail02 from './voucher-dispatch-detail02'
+import FreightReceiptDialog from './freight-receipt-dialog'
 import type { FreightForm, FreightSchema } from '../data/schema'
 import type { VoucherSchema } from '../../data-schema/voucher-schema'
 import type { Resolver } from 'react-hook-form'
@@ -131,21 +132,29 @@ export function BillActions({ data, className }: BillActionsProps) {
       (Number(insuranceCharges) || 0) +
       (Number(otherCharges) || 0)
 
+    // Pass the saved charge so a stored total (e.g. 5910.00) is not rebuilt
+    // from the 2dp rate as 5909.97 — see computeFare in shared/freight-fare.
+    const fare = computeFare({
+      rate,
+      weight,
+      freightCharges: form.getValues('freightCharges'),
+      loadingCharges,
+      unloadingCharges,
+      packingCharges,
+      insuranceCharges,
+      otherCharges,
+      discount,
+    })
+
     const totalFare =
       lowerCase(freightBasis) === 'weight'
-        ? computeFare({
-            rate,
-            weight,
-            loadingCharges,
-            unloadingCharges,
-            packingCharges,
-            insuranceCharges,
-            otherCharges,
-            discount,
-          }).totalFare
+        ? fare.totalFare
         : Math.max(0, base + additional - (Number(discount) || 0))
 
-    form.setValue('freightCharges', base)
+    form.setValue(
+      'freightCharges',
+      lowerCase(freightBasis) === 'weight' ? fare.baseFare : base,
+    )
     form.setValue('totalFare', Math.round(totalFare * 100) / 100)
   }, [
     distance,
@@ -279,6 +288,8 @@ export function BillActions({ data, className }: BillActionsProps) {
             Freight Bill
           </Button>
         )}
+        {/* Payment against the freight bill — enabled once a bill exists. */}
+        <FreightReceiptDialog data={data} />
       </div>
     </Form>
   )

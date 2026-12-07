@@ -9,7 +9,7 @@ const withContraVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchContraService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${CONTRA_VOUCHER_TYPE_ID}`)
 }
 export async function fetchContraByIdService(id: number) {
   return await getData(`${API_PATH}/${id}`)

@@ -45,6 +45,17 @@ declare module '@tanstack/react-table' {
   }
 }
 
+/**
+ * Column tracks for the day book — one track per visible column (select is
+ * hidden by default): date, particulars, dispatch, billing, type, no, status,
+ * amount, actions. The fixed min-width keeps Particulars and the trailing
+ * actions column readable; the table container scrolls horizontally instead
+ * of squeezing them into the viewport.
+ */
+const GRID_COLS =
+  'grid-cols-[110px_minmax(200px,1.4fr)_170px_120px_110px_120px_130px_110px_190px]'
+const GRID_MIN_WIDTH = 'min-w-[1280px]'
+
 interface DataTableProps {
   columns: ColumnDef<DayBookSchema>[]
   data: DayBookSchema[]
@@ -58,6 +69,10 @@ interface DataTableProps {
   selectedBillingPreferences?: string[]
   onStatusChange?: (value: string[]) => void
   selectedStatuses?: string[]
+  onZoneChange?: (zoneId?: number) => void
+  selectedZone?: number
+  onVoidStatusChange?: (value?: 'active' | 'voided') => void
+  selectedVoidStatus?: 'active' | 'voided'
   onSortChange?: (sortBy: string, sortOrder: string) => void
   sorting?: SortingState
 }
@@ -75,6 +90,10 @@ export function GridTable({
   selectedBillingPreferences,
   onStatusChange,
   selectedStatuses,
+  onZoneChange,
+  selectedZone,
+  onVoidStatusChange,
+  selectedVoidStatus,
   onSortChange,
   sorting = [],
 }: DataTableProps) {
@@ -194,6 +213,10 @@ export function GridTable({
         selectedBillingPreferences={selectedBillingPreferences}
         onStatusChange={onStatusChange}
         selectedStatuses={selectedStatuses}
+        onZoneChange={onZoneChange}
+        selectedZone={selectedZone}
+        onVoidStatusChange={onVoidStatusChange}
+        selectedVoidStatus={selectedVoidStatus}
       />
       <div className="rounded-md border">
         <Table>
@@ -201,7 +224,7 @@ export function GridTable({
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 key={headerGroup.id}
-                className="group/row grid grid-cols-[115px_1fr_160px_120px_100px_100px_130px_110px_145px] "
+                className={`group/row grid ${GRID_COLS} ${GRID_MIN_WIDTH}`}
               >
                 {headerGroup.headers.map((header) => {
                   return (
@@ -228,7 +251,7 @@ export function GridTable({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && 'selected'}
-                  className="group/row grid grid-cols-[115px_1fr_160px_120px_100px_100px_130px_110px_145px] hover:bg-violet-400/30"
+                  className={`group/row grid ${GRID_COLS} ${GRID_MIN_WIDTH} hover:bg-violet-400/30`}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell

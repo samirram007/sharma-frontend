@@ -9,7 +9,7 @@ const withPaymentVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchPaymentService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${PAYMENT_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchPaymentByIdService(id: number) {

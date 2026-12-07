@@ -14,6 +14,12 @@ export const FEATURES = {
   VOUCHER_TYPE_EDIT: 'VOUCHER_TYPE_EDIT',
   VOUCHER_TYPE_DELETE: 'VOUCHER_TYPE_DELETE',
   VOUCHER_TYPE_VIEW: 'VOUCHER_TYPE_VIEW',
+  // Day book delete (void) — posts the reversing journal (1009). Developer and
+  // Super Admin always hold it; every other role needs the grant.
+  VOUCHER_VOID: 'VOUCHER_VOID',
+  // Read-only view of Reversing Journals (1009), opened from a Day Book void
+  // badge. Admin and Developer always have it; other roles need the grant.
+  REVERSING_JOURNAL_VIEW: 'REVERSING_JOURNAL_VIEW',
 
   // ── Menu visibility features ───────────────────────────────────────
   GENERAL_MENU_VIEW: 'GENERAL_MENU_VIEW',
@@ -53,6 +59,9 @@ export const FEATURES = {
   RECEIPTBOOK_MENU_VIEW: 'RECEIPTBOOK_MENU_VIEW',
   DISTRIBUTORBOOK_MENU_VIEW: 'DISTRIBUTORBOOK_MENU_VIEW',
   STOCKSUMMARY_MENU_VIEW: 'STOCKSUMMARY_MENU_VIEW',
+  // Weekly / monthly stock movement report (own grant, independent of the
+  // other Stock In Hand reports).
+  STOCK_PERIODIC_REPORT_MENU_VIEW: 'STOCK_PERIODIC_REPORT_MENU_VIEW',
 
   // ── Additional menu features (new) ────────────────────────────────
   VOUCHERS_MENU_VIEW: 'VOUCHERS_MENU_VIEW',

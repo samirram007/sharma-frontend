@@ -102,7 +102,7 @@ const VoucherDispatchDetail01 = (props: VoucherDispatchDetailFormProps) => {
     rateUnitId: rateUnitId,
     source: source,
     dispatchSourceId: dispatchSourceId,
-    transporter: '',
+    carrierName: '',
   }
   const voucherDispatchForm = useForm<VoucherDispatchDetailForm>({
     resolver: zodResolver(

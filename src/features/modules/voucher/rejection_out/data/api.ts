@@ -9,7 +9,7 @@ const withRejectionOutVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchRejectionOutService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${REJECTION_OUT_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchRejectionOutByIdService(id: number) {

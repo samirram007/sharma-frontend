@@ -9,7 +9,7 @@ const withPurchaseVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchPurchaseService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${PURCHASE_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchPurchaseByIdService(id: number) {

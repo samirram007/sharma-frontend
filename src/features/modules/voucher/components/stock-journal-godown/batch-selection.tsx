@@ -62,32 +62,33 @@ const BatchSelection = (props: BatchSelectionProps) => {
     },
     enabled: !!stockItem?.id && !!godownId,
   })
+
   // Quantity uses the stock unit's decimal places, defaulting to 2.
   const noOfDecimalPlaces = useQuantityDecimals(
     stockItem?.stockUnit?.noOfDecimalPlaces,
   )
 
- const frameworks = [
-  ...(batches.data?.map((batch: BatchData) => {
-    const batchNo =
-      (typeof batch.batchNo === 'string'
-        ? batch.batchNo.trim()
-        : batch.batchNo != null
-          ? String(batch.batchNo)
-          : '') || 'Unknown'
+  const frameworks = [
+    ...(batches.data?.map((batch: BatchData) => {
+      const batchNo =
+        (typeof batch.batchNo === 'string'
+          ? batch.batchNo.trim()
+          : batch.batchNo != null
+            ? String(batch.batchNo)
+            : '') || 'Unknown'
 
-    return {
-      label: batchNo,
-      value: batchNo,
-      stockInHand: batch.stockInHand,
-      stockUnitLabel: stockItem?.stockUnit
-        ? capitalizeAllWords(stockItem.stockUnit.code!)
-        : '',
-      className: 'min-w-full hover:bg-blue-300',
-      stockInHandFormatted: batch.stockInHand?.toFixed(noOfDecimalPlaces),
-    }
-  }) ?? []),
-]
+      return {
+        label: batchNo,
+        value: batchNo,
+        stockInHand: batch.stockInHand,
+        stockUnitLabel: stockItem?.stockUnit
+          ? capitalizeAllWords(stockItem.stockUnit.code!)
+          : '',
+        className: 'min-w-full hover:bg-blue-300',
+        stockInHandFormatted: batch.stockInHand?.toFixed(noOfDecimalPlaces),
+      }
+    }) ?? []),
+  ]
 
   const handleSelect = (value: string) => {
     form.setValue(`batchNo`, String(value))
@@ -98,12 +99,16 @@ const BatchSelection = (props: BatchSelectionProps) => {
     requestAnimationFrame(() => focusNextFocusable(triggerRef.current))
   }
   const handleBlur = () => {
-    // Auto-select only when there is exactly one batch available (an
-    // unambiguous choice). With several batches, never assign silently.
+    // Only auto-select when there is exactly one batch available AND the
+    // field was previously empty/undefined — this preserves the "no batch
+    // selected" state when the user had already chosen a batch.
     if (
-      (form.watch(`batchNo`) === undefined || form.watch(`batchNo`) === '') &&
-      frameworks.length === 1
+      form.watch(`batchNo`) !== undefined &&
+      form.watch(`batchNo`) !== ''
     ) {
+      return
+    }
+    if (frameworks.length === 1) {
       form.setValue(`batchNo`, frameworks[0].value)
     }
   }
@@ -129,7 +134,6 @@ const BatchSelection = (props: BatchSelectionProps) => {
 
   const selectedLabel = (
     <div className="flex flex-row justify-between w-full">
-    
       {selected ? (
         <>
           <div>{selected?.label}</div>{' '}
@@ -137,13 +141,10 @@ const BatchSelection = (props: BatchSelectionProps) => {
             {selected?.stockInHandFormatted} {selected?.stockUnitLabel}
           </div>
         </>
-      ) : frameworks?.length > 0 ? (
-        <>
-          <div>{frameworks[0].label}</div>{' '}
-          <div>
-            {frameworks[0].stockInHandFormatted} {frameworks[0].stockUnitLabel}
-          </div>
-        </>
+      ) : frameworks.length > 0 ? (
+        // Show "Select batch..." when no batch is explicitly chosen,
+        // rather than defaulting to the first batch.
+        'Select batch...'
       ) : (
         'Select batch...'
       )}
@@ -152,80 +153,78 @@ const BatchSelection = (props: BatchSelectionProps) => {
 
   return (
     <div>
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button
-          ref={triggerRef}
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className={cn('w-full justify-between')}
-          onBlur={handleBlur}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button
+            ref={triggerRef}
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className={cn('w-full justify-between')}
+            onBlur={handleBlur}
+          >
+            {selectedLabel}
+            <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent
+          className="min-w-[450px]! p-0"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            setTimeout(() => searchInputRef.current?.focus(), 0)
+          }}
         >
-          {selectedLabel}
-          <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </SheetTrigger>
-      <SheetContent
-        className="min-w-[450px]! p-0"
-        onOpenAutoFocus={(e) => {
-          e.preventDefault()
-          setTimeout(() => searchInputRef.current?.focus(), 0)
-        }}
-      >
-        <SheetHeader>
-          <SheetTitle>Select Batch</SheetTitle>
-        </SheetHeader>
-        <Command
-          value={selectedId}
-          className="rounded-lg border shadow-md min-w-full"
-        >
-          <CommandInput ref={searchInputRef} placeholder="Search batch..." />
-          <CommandList className=" max-h-full">
-            <CommandEmpty>No batch found.</CommandEmpty>
-            <CommandGroup>
-              {frameworks.map(
-                (framework: {
-                  label: string
-                  value: string
-                  stockInHand: number
-                  stockUnitLabel: string
-                  className: string
-                  stockInHandFormatted: string
-                }) => (
-                  <CommandItem
-                    className={cn(
-                      'justify-start',
-                      framework.className,
-                      selectedId === framework.value && 'bg-accent text-accent-foreground',
-                    )}
-                    key={framework.value}
-                    value={framework.value}
-                    onSelect={() => handleSelect(framework.value)}
-                  >
-                    <CheckIcon
+          <SheetHeader>
+            <SheetTitle>Select Batch</SheetTitle>
+          </SheetHeader>
+          <Command
+            value={selectedId}
+            className="rounded-lg border shadow-md min-w-full"
+          >
+            <CommandInput ref={searchInputRef} placeholder="Search batch..." />
+            <CommandList className="max-h-full">
+              <CommandEmpty>No batch found.</CommandEmpty>
+              <CommandGroup>
+                {frameworks.map(
+                  (framework: {
+                    label: string
+                    value: string
+                    stockInHand: number
+                    stockUnitLabel: string
+                    className: string
+                    stockInHandFormatted: string
+                  }) => (
+                    <CommandItem
                       className={cn(
-                        'mr-2 h-4 w-4',
-                        selectedId === framework.value
-                          ? 'opacity-100'
-                          : 'opacity-0',
+                        'justify-start',
+                        framework.className,
+                        selectedId === framework.value && 'bg-accent text-accent-foreground',
                       )}
-                    />
-                    <div className="flex flex-row justify-between w-full">
-                      <div>{framework.label}</div>
-                      <div>
-                        {framework.stockInHandFormatted}{' '}
-                        {framework.stockUnitLabel}
+                      key={framework.value}
+                      value={framework.value}
+                      onSelect={() => handleSelect(framework.value)}
+                    >
+                      <CheckIcon
+                        className={cn(
+                          'mr-2 h-4 w-4',
+                          selectedId === framework.value ? 'opacity-100' : 'opacity-0',
+                        )}
+                      />
+                      <div className="flex flex-row justify-between w-full">
+                        <div>{framework.label}</div>
+                        <div>
+                          {framework.stockInHandFormatted}{' '}
+                          {framework.stockUnitLabel}
+                        </div>
                       </div>
-                    </div>
-                  </CommandItem>
-                ),
-              )}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </SheetContent>
-    </Sheet>
+                    </CommandItem>
+                  ),
+                )}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </SheetContent>
+      </Sheet>
     </div>
   )
 }

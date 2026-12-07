@@ -9,7 +9,7 @@ const withDebitNoteVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchDebitNoteService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${DEBIT_NOTE_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchDebitNoteByIdService(id: number) {

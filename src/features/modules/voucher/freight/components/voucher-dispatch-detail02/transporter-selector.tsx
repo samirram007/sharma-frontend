@@ -35,21 +35,32 @@ import { useGlobalContext } from '@/features/global/contexts/global-context'
 interface Props {
   form: UseFormReturn<VoucherDispatchDetailForm>
   name: keyof VoucherDispatchDetailForm
+  /** A transporter created from the "+" button — selected once it arrives. */
+  createdTransporter?: Transporter | null
+  /** Called after `createdTransporter` has been applied to the form. */
+  onCreatedApplied?: () => void
 }
-export const TransporterSelector = ({ form, name }: Props) => {
+export const TransporterSelector = ({
+  form,
+  name,
+  createdTransporter,
+  onCreatedApplied,
+}: Props) => {
   const lastKeyRef = React.useRef<string | null>(null)
 
   const { setTransporter } = useGlobalContext()
   const [open, setOpen] = React.useState(false)
   const [value, setValue] = React.useState(form.getValues(name)?.toString())
+  const watchedValue = form.watch(name)
 
   // Sync the label with the form value — the dialog re-mounts this per row and
-  // a saved carrierName can arrive after mount; without this the button shows
+  // a saved carrierName can arrive after mount (or be set programmatically
+  // after creating a transporter); without this the button shows
   // "Select transporter..." even though a transporter is stored.
   React.useEffect(() => {
     const formValue = form.getValues(name)?.toString() ?? ''
     setValue(formValue)
-  }, [form, name, open])
+  }, [form, name, open, watchedValue])
 
   const { data: transporters } = useSuspenseQuery(transporterQueryOptions())
   const { data: deliveryVehicles } = useSuspenseQuery(
@@ -58,11 +69,9 @@ export const TransporterSelector = ({ form, name }: Props) => {
 
   const currentVehicleNo = form.getValues('motorVehicleNo')?.toString() ?? ''
 
-  const handleSelectTransporter = (selectedName: string) => {
-    const selectedTransporter = transporters.data?.find(
-      (t: Transporter) => t.name === selectedName,
-    )
-    if (!selectedTransporter) return
+  const selectTransporter = (selectedTransporter: Transporter) => {
+    const selectedName = selectedTransporter.name
+    if (!selectedName) return
 
     setTransporter(selectedTransporter)
     form.setValue(name, selectedName, { shouldDirty: true })
@@ -79,6 +88,25 @@ export const TransporterSelector = ({ form, name }: Props) => {
 
     setOpen(false)
   }
+
+  const handleSelectTransporter = (selectedName: string) => {
+    const selectedTransporter = transporters.data?.find(
+      (t: Transporter) => t.name === selectedName,
+    )
+    if (!selectedTransporter) return
+
+    selectTransporter(selectedTransporter)
+  }
+
+  // Auto-select a transporter just created from the adjacent "+" button.
+  // The created row isn't in the (invalidated) list yet, so select it directly
+  // instead of looking it up by name.
+  React.useEffect(() => {
+    if (!createdTransporter) return
+    selectTransporter(createdTransporter)
+    onCreatedApplied?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createdTransporter])
 
   const handleSelectVehicle = (vehicle: DeliveryVehicle) => {
     const transporter = vehicle.transporter

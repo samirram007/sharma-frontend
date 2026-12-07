@@ -64,6 +64,7 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
   const { config, updateConfig } = useDeliveryNote()
 
   const [open, onOpenChange] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [viewMode, setViewMode] = useLocalStorage<'tabbed' | 'single'>(
     'dispatchViewMode',
     'tabbed',
@@ -93,6 +94,8 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
       toast.message('Please fill all required fields')
       return
     }
+    if (isSaving) return
+    setIsSaving(true)
     const dispatchData = voucherDispatchForm.getValues()
     const isZeroFare = !dispatchData.totalFare || dispatchData.totalFare <= 0
 
@@ -107,6 +110,7 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
       toast.message('Dispatch details saved successfully')
     }
     onOpenChange(false)
+    setIsSaving(false)
   }
 
   useEffect(() => {
@@ -640,9 +644,7 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
           <Button
             onClick={handleOnClick}
             disabled={
-              !voucherDispatchForm.watch('totalFare') ||
-              voucherDispatchForm.watch('totalFare')! <= 0 ||
-              !voucherDispatchForm.formState.isDirty
+              !voucherDispatchForm.formState.isDirty || isSaving
             }
             className="h-9 rounded-lg bg-blue-600 px-5 text-xs font-medium text-white shadow-xs transition-all hover:bg-blue-700 hover:shadow-sm active:bg-blue-800 disabled:opacity-50"
           >

@@ -4,6 +4,8 @@ import { voucherSchema } from '../../data-schema/voucher-schema'
 import { companySchema } from '@/features/modules/company/data/schema'
 import { fiscalYearSchema } from '@/features/modules/fiscal_year/data/schema'
 
+export const RECEIPT_VOUCHER_TYPE_ID = 1003
+
 export const voucherReferenceSchema = z.object({
   id: z.number().int().positive().nullish(),
   voucherId: z.number().int().positive().nullish(),

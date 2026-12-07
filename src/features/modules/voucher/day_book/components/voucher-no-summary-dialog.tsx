@@ -387,7 +387,8 @@ const SummaryBody = ({
                           className="text-[11px] text-muted-foreground"
                         >
                           {godownEntry?.godown?.name}
-                          {godownEntry?.batchNo
+                          {entry?.stockItem?.isMaintainBatch !== false &&
+                          godownEntry?.batchNo
                             ? ` · Batch: ${godownEntry.batchNo.toUpperCase()}`
                             : ''}
                         </div>

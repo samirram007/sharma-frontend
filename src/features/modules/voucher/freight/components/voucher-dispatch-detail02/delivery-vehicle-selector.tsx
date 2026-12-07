@@ -33,8 +33,17 @@ import { computeFare } from '../../../shared/freight-fare'
 interface Props {
   form: UseFormReturn<VoucherDispatchDetailForm>
   name: keyof VoucherDispatchDetailForm
+  /** A vehicle created from the "+" button — selected once it arrives. */
+  createdVehicle?: DeliveryVehicle | null
+  /** Called after `createdVehicle` has been applied to the form. */
+  onCreatedApplied?: () => void
 }
-export const DeliveryVehicleSelector = ({ form, name }: Props) => {
+export const DeliveryVehicleSelector = ({
+  form,
+  name,
+  createdVehicle,
+  onCreatedApplied,
+}: Props) => {
   const lastKeyRef = React.useRef<string | null>(null)
   const [open, setOpen] = React.useState(false)
   const [value, setValue] = React.useState(form.getValues(name)?.toString())
@@ -62,19 +71,16 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
     )
   }, [carrierName, deliveryVehicles])
 
-  const handleSelect = (value: string) => {
-    if (!value) {
-      setOpen(true)
-      return
-    }
-    const selectedVehicle = deliveryVehiclesFiltered?.find(
-      (deliveryVehicle: DeliveryVehicle) =>
-        deliveryVehicle.vehicleNumber === value,
-    )
-    if (!selectedVehicle) {
-      setOpen(true)
-      return
-    }
+  const selectVehicle = (
+    selectedVehicle: DeliveryVehicle & {
+      // Optional pricing/route defaults some vehicle payloads carry; the
+      // current resource omits them, in which case the form values are kept.
+      rate?: number | null
+      sourcePlace?: { name?: string } | null
+      destinationPlace?: { name?: string } | null
+    },
+  ) => {
+    const value = selectedVehicle.vehicleNumber
     // Setting a vehicle also sets its transporter so the two selectors stay
     // in sync and an invalid transporter/vehicle combination cannot occur.
     const transporterName =
@@ -117,6 +123,31 @@ export const DeliveryVehicleSelector = ({ form, name }: Props) => {
     setValue(value)
     setOpen(false)
   }
+
+  const handleSelect = (value: string) => {
+    if (!value) {
+      setOpen(true)
+      return
+    }
+    const selectedVehicle = deliveryVehiclesFiltered?.find(
+      (deliveryVehicle: DeliveryVehicle) =>
+        deliveryVehicle.vehicleNumber === value,
+    )
+    if (!selectedVehicle) {
+      setOpen(true)
+      return
+    }
+    selectVehicle(selectedVehicle)
+  }
+
+  // Auto-select a vehicle just created from the adjacent "+" button. The
+  // created row isn't in the (invalidated) list yet, so select it directly.
+  React.useEffect(() => {
+    if (!createdVehicle) return
+    selectVehicle(createdVehicle)
+    onCreatedApplied?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createdVehicle])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     lastKeyRef.current = e.key

@@ -119,6 +119,18 @@ const StockJournalGodownEntry = (props: StockJournalGodownEntryFormProps) => {
   const rowMovementType = perGodownRowMovementType
     ? (stockJournalGodownEntryForm.watch('movementType') ?? entryMovementType)
     : entryMovementType
+  // Items that don't maintain batches must not keep a batch number (e.g. a
+  // batch saved before the item was switched, or edited to uncheck the flag).
+  useEffect(() => {
+    if (!stockItem?.isMaintainBatch) {
+      stockJournalGodownEntryForm.setValue('batchNo', '', {
+        shouldDirty: true,
+        shouldValidate: false,
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stockItem?.id, stockItem?.isMaintainBatch])
+
   const rateUnitRatio = stockJournalEntryForm.watch('rateUnitRatio') ?? 1
   // const actualQuantity = stockJournalGodownEntryForm.watch("actualQuantity") ?? 1;
   // stockJournalGodownEntryForm.setValue("billingQuantity", actualQuantity * rateUnitRatio, { shouldValidate: true });
@@ -281,12 +293,14 @@ const StockJournalGodownEntry = (props: StockJournalGodownEntryFormProps) => {
             ) : (
               <div></div>
             )
-          ) : (
+          ) : stockItem?.isMaintainBatch ? (
             <BatchSelection
               form={stockJournalGodownEntryForm}
               stockItem={stockItem}
               godownId={Number(stockJournalGodownEntryForm.watch('godownId'))}
             />
+          ) : (
+            <div></div>
           )}
 
           <div className="grid grid-rows-1 border-0!">

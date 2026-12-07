@@ -18,6 +18,10 @@ interface DayBookProps {
   selectedBillingPreferences?: string[]
   onStatusChange?: (value: string[]) => void
   selectedStatuses?: string[]
+  onZoneChange?: (zoneId?: number) => void
+  selectedZone?: number
+  onVoidStatusChange?: (value?: 'active' | 'voided') => void
+  selectedVoidStatus?: 'active' | 'voided'
   onSortChange?: (sortBy: string, sortOrder: string) => void
   sorting?: import('@tanstack/react-table').SortingState
 }
@@ -34,6 +38,10 @@ export default function DayBook({
   selectedBillingPreferences,
   onStatusChange,
   selectedStatuses,
+  onZoneChange,
+  selectedZone,
+  onVoidStatusChange,
+  selectedVoidStatus,
   onSortChange,
   sorting,
 }: DayBookProps) {
@@ -64,6 +72,10 @@ export default function DayBook({
             selectedBillingPreferences={selectedBillingPreferences}
             onStatusChange={onStatusChange}
             selectedStatuses={selectedStatuses}
+            onZoneChange={onZoneChange}
+            selectedZone={selectedZone}
+            onVoidStatusChange={onVoidStatusChange}
+            selectedVoidStatus={selectedVoidStatus}
             onSortChange={onSortChange}
             sorting={sorting}
           />

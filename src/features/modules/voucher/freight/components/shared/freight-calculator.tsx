@@ -17,6 +17,7 @@ import {
   computeNetAdjustment,
   computeRateFromCharge,
   computeSenderFreightCharge,
+  reconcileFreightCharge,
 } from '../../../shared/freight-fare'
 import type { VoucherDispatchDetailForm } from '../../../data-schema/voucher-schema'
 import type {
@@ -153,10 +154,14 @@ export const FreightCalculator = ({ form }: FreightCalculatorProps) => {
     }
 
     // Total fare = base fare + additional charges − discount
-    // (see computeFare in ./freight-fare for the exact math + rounding)
+    // (see computeFare in ./freight-fare for the exact math + rounding).
+    // The saved charge is passed so a stored total such as 5910.00 survives a
+    // reload instead of being rebuilt as 537.27 × 11 = 5909.97 (the rate is
+    // persisted with 2 decimals); any real edit still recomputes it.
     const { baseFare, totalFare } = computeFare({
       rate,
       weight,
+      freightCharges: form.getValues('freightCharges'),
       loadingCharges,
       unloadingCharges,
       packingCharges,
@@ -168,7 +173,11 @@ export const FreightCalculator = ({ form }: FreightCalculatorProps) => {
     form.setValue('freightCharges', baseFare)
     form.setValue(
       'senderFreightCharges',
-      computeSenderFreightCharge(senderRate, weight),
+      reconcileFreightCharge(
+        computeSenderFreightCharge(senderRate, weight),
+        form.getValues('senderFreightCharges'),
+        weight,
+      ),
     )
     form.setValue('totalFare', totalFare)
   }, [
@@ -233,13 +242,22 @@ export const FreightCalculator = ({ form }: FreightCalculatorProps) => {
           name="senderRate"
           form={form}
         />
-        <ChargeField
-          icon={IndianRupee}
-          label="Sender Freight Charges (₹)"
-          name="senderFreightCharges"
-          form={form}
-          readOnly
-        />
+        <div className="space-y-1.5 rounded-lg px-2 py-1.5">
+          <Label className="flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400">
+            <IndianRupee className="h-3.5 w-3.5" />
+            Sender Freight Charges (₹)
+          </Label>
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <span className="text-sm text-slate-400">₹</span>
+            </div>
+            <FreightChargesBox
+              form={form}
+              name="senderFreightCharges"
+              rateName="senderRate"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-700">
@@ -388,7 +406,7 @@ export const WeightBox = (props: Boxprops) => {
     const { quantity } = parseQuantityWithUnit(boxValue)
 
     if (quantity === 0) {
-      form.setValue(name, 0, { shouldValidate: true })
+      form.setValue(name, 0, { shouldValidate: true, shouldDirty: true })
       setBoxValue('')
       return
     }
@@ -401,7 +419,10 @@ export const WeightBox = (props: Boxprops) => {
 
     const finalQuantity = quantity
 
-    form.setValue(name, finalQuantity, { shouldValidate: true })
+    form.setValue(name, finalQuantity, {
+      shouldValidate: true,
+      shouldDirty: true,
+    })
     setBoxValue(
       `${finalQuantity.toFixed(basenoOfDecimalPlaces)} ${baseUnitCode}`,
     )
@@ -503,7 +524,7 @@ export const RateBox = (props: Boxprops) => {
     const { quantity } = parseQuantityWithUnit(boxValue)
 
     if (quantity === 0) {
-      form.setValue(name, 0, { shouldValidate: true })
+      form.setValue(name, 0, { shouldValidate: true, shouldDirty: true })
       setBoxValue('')
       return
     }
@@ -516,7 +537,10 @@ export const RateBox = (props: Boxprops) => {
 
     const finalQuantity = quantity
 
-    form.setValue(name, finalQuantity, { shouldValidate: true })
+    form.setValue(name, finalQuantity, {
+      shouldValidate: true,
+      shouldDirty: true,
+    })
     setBoxValue(
       `${finalQuantity.toFixed(basenoOfDecimalPlaces)}/${baseUnitCode}`,
     )
@@ -580,13 +604,21 @@ export const RateBox = (props: Boxprops) => {
  * per-unit rate (freightCharges ÷ weight) so the calculator stays consistent —
  * the derived rate flows back through computeFare into freightCharges and
  * totalFare. Full-precision division keeps the round-trip exact.
+ *
+ * The same box backs the Sender Freight Charges field, deriving `senderRate`
+ * instead of `rate`.
  */
 export const FreightChargesBox = ({
   form,
+  name = 'freightCharges',
+  rateName = 'rate',
 }: {
   form: UseFormReturn<VoucherDispatchDetailForm>
+  /** Charge total this box edits. */
+  name?: 'freightCharges' | 'senderFreightCharges'
+  /** Per-unit rate derived from the entered charge. */
+  rateName?: 'rate' | 'senderRate'
 }) => {
-  const name = 'freightCharges'
   const weight = form.watch('weight')
   const [boxValue, setBoxValue] = useState('')
 
@@ -594,7 +626,8 @@ export const FreightChargesBox = ({
     const parsed = Number(boxValue)
 
     if (isNaN(parsed) || parsed <= 0) {
-      form.setValue(name, 0, { shouldValidate: true })
+      // shouldDirty so the dialog's Save Changes button enables on edit.
+      form.setValue(name, 0, { shouldValidate: true, shouldDirty: true })
       setBoxValue('')
       return
     }
@@ -605,10 +638,13 @@ export const FreightChargesBox = ({
       return
     }
 
-    form.setValue(name, parsed, { shouldValidate: true })
+    form.setValue(name, parsed, { shouldValidate: true, shouldDirty: true })
     const rate = computeRateFromCharge(parsed, weight)
     if (rate > 0) {
-      form.setValue('rate', rate, { shouldValidate: true })
+      form.setValue(rateName, rate, {
+        shouldValidate: true,
+        shouldDirty: true,
+      })
     }
     setBoxValue(parsed.toFixed(2))
   }
@@ -637,14 +673,14 @@ export const FreightChargesBox = ({
   // derived at commit time), re-derive the rate now — otherwise the
   // calculator's recompute would wipe the charge (baseFare = 0 × rate).
   useEffect(() => {
-    const charge = Number(form.getValues('freightCharges'))
-    const currentRate = Number(form.getValues('rate'))
+    const charge = Number(form.getValues(name))
+    const currentRate = Number(form.getValues(rateName))
     if (charge > 0 && Number(weight) > 0 && !(currentRate > 0)) {
-      form.setValue('rate', computeRateFromCharge(charge, weight), {
+      form.setValue(rateName, computeRateFromCharge(charge, weight), {
         shouldValidate: true,
       })
     }
-  }, [weight, form])
+  }, [weight, form, name, rateName])
 
   return (
     <Input

@@ -9,7 +9,7 @@ const withSalesOrderVoucherType = (payload: Record<string, unknown>) => ({
 })
 
 export async function fetchSalesOrderService() {
-  return await getData(API_PATH)
+  return await getData(`${API_PATH}?voucher_type_id=${SALES_ORDER_VOUCHER_TYPE_ID}`)
 }
 
 export async function fetchSalesOrderByIdService(id: number) {

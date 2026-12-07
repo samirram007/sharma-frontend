@@ -33,9 +33,16 @@ interface Props {
   currentRow?: Transporter
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Called with the created transporter after a successful create. */
+  onCreated?: (transporter: Transporter) => void
 }
 
-export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
+export function ActionDialog({
+  currentRow,
+  open,
+  onOpenChange,
+  onCreated,
+}: Props) {
   const { mutate: saveTransporter, isPending } = useTransporterMutation()
   const isEdit = !!currentRow
   const gapClass = 'grid grid-cols-[120px_1fr] gap-4'
@@ -80,7 +87,12 @@ export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
   const onSubmit = (values: TransporterForm) => {
     form.reset()
     // showSubmittedData(values)
-    saveTransporter(currentRow ? { ...values, id: currentRow.id } : values)
+    saveTransporter(currentRow ? { ...values, id: currentRow.id } : values, {
+      onSuccess: (response) => {
+        const created = (response as { data?: Transporter } | undefined)?.data
+        if (created && !currentRow) onCreated?.(created)
+      },
+    })
     onOpenChange(false)
   }
 

@@ -41,7 +41,7 @@ export const TransporterSelector = ({ form, name }: Props) => {
   const { data: transporters } = useSuspenseQuery(transporterQueryOptions())
 
   const handleSelect = (value: string) => {
-    form.setValue(name, value)
+    form.setValue(name, value, { shouldDirty: true })
 
     setValue(value)
     setOpen(false)

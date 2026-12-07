@@ -20,6 +20,10 @@ export const Route = createFileRoute('/_protected/reports/day_book/_layout/')({
     const [voucherTypeIds, setVoucherTypeIds] = useState<string[]>([])
     const [billingPreferences, setBillingPreferences] = useState<string[]>([])
     const [statuses, setStatuses] = useState<string[]>([])
+    const [zoneId, setZoneId] = useState<number | undefined>(undefined)
+    const [voidStatus, setVoidStatus] = useState<
+      'active' | 'voided' | undefined
+    >(undefined)
     const [sortBy, setSortBy] = useState('')
     const [sortOrder, setSortOrder] = useState('')
 
@@ -34,6 +38,8 @@ export const Route = createFileRoute('/_protected/reports/day_book/_layout/')({
         ? { billing_preference: billingPreferences.join(',') }
         : {}),
       ...(statuses.length > 0 ? { status: statuses.join(',') } : {}),
+      ...(zoneId !== undefined ? { zone_id: zoneId } : {}),
+      ...(voidStatus ? { void_status: voidStatus } : {}),
       ...(sortBy ? { sort_by: sortBy, sort_order: sortOrder } : {}),
     }
 
@@ -71,6 +77,19 @@ export const Route = createFileRoute('/_protected/reports/day_book/_layout/')({
       setStatuses(value)
       setPage(1)
     }, [])
+
+    const handleZoneChange = useCallback((value?: number) => {
+      setZoneId(value)
+      setPage(1)
+    }, [])
+
+    const handleVoidStatusChange = useCallback(
+      (value?: 'active' | 'voided') => {
+        setVoidStatus(value)
+        setPage(1)
+      },
+      [],
+    )
 
     const handleSortChange = useCallback(
       (newSortBy: string, newSortOrder: string) => {
@@ -119,6 +138,10 @@ export const Route = createFileRoute('/_protected/reports/day_book/_layout/')({
         selectedBillingPreferences={billingPreferences}
         onStatusChange={handleStatusChange}
         selectedStatuses={statuses}
+        onZoneChange={handleZoneChange}
+        selectedZone={zoneId}
+        onVoidStatusChange={handleVoidStatusChange}
+        selectedVoidStatus={voidStatus}
         onSortChange={handleSortChange}
         sorting={sorting}
       />

@@ -8,6 +8,9 @@ export const voucherReferenceSchema = z.object({
   id: z.number().int().positive().nullish(),
   voucherId: z.number().int().positive().nullish(),
   refVoucherId: z.number().int().positive().nullish(),
+  // `referencedBy` rows carry the referencing (child) voucher in `voucher`,
+  // `voucherReferences` rows carry the parent in `referenceVoucher`.
+  voucher: voucherSchema.nullish(),
   referenceVoucher: voucherSchema.nullish(),
   type: z.string().nullable(),
 })

@@ -34,6 +34,10 @@ const ALWAYS_ALLOWED_PATHS: readonly string[] = [
   '/faqs',
   '/documents',
   '/tickets',
+  // Reversing Journal is opened from a Day Book void badge, outside the
+  // Vouchers menu section. The route guards its own access by role/permission
+  // (Admin, Developer and VOUCHERS_MENU_VIEW holders).
+  '/transactions/vouchers/reversing_journal',
 ]
 
 /**

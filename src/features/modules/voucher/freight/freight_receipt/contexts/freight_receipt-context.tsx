@@ -1,5 +1,6 @@
 import React from 'react'
 import type { FreightSchema } from '../../data/schema'
+import type { VoucherSchema } from '../../../data-schema/voucher-schema'
 
 type FreightReceiptDialogType = 'invite' | 'add' | 'edit' | 'delete'
 interface FreightReceiptContextType {
@@ -11,6 +12,11 @@ interface FreightReceiptContextType {
   setTotalReceipts: React.Dispatch<React.SetStateAction<number>>
   freightAmount: number
   setFreightAmount: React.Dispatch<React.SetStateAction<number>>
+  /** Receipt currently loaded into the entry form, null = adding a new one. */
+  editingReceipt: VoucherSchema | null
+  setEditingReceipt: React.Dispatch<
+    React.SetStateAction<VoucherSchema | null>
+  >
   keyName: string
   config: Array<{ key: string; value: boolean | string | number }>
 }
@@ -27,6 +33,8 @@ export default function FreightReceiptProvider({ children }: Props) {
   const [currentRow, setCurrentRow] = React.useState<FreightSchema | null>(null)
   const [totalReceipts, setTotalReceipts] = React.useState(0)
   const [freightAmount, setFreightAmount] = React.useState(0)
+  const [editingReceipt, setEditingReceipt] =
+    React.useState<VoucherSchema | null>(null)
   const keyName = 'freightReceipt'
   const config = [
     { key: 'show', value: true },
@@ -53,6 +61,8 @@ export default function FreightReceiptProvider({ children }: Props) {
         setTotalReceipts,
         freightAmount,
         setFreightAmount,
+        editingReceipt,
+        setEditingReceipt,
       }}
     >
       {children}

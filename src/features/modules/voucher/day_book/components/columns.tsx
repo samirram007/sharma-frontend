@@ -19,6 +19,7 @@ import {
 import { VoucherTypeColorMapping } from '../data/data'
 import type { DayBookSchema } from '../data/schema'
 import DeliveryLockBadge from './delivery-lock-badge'
+import VoidStatusBadge from './void-status-badge'
 import RowActions from './row-actions'
 import VoucherNoSummaryDialog from './voucher-no-summary-dialog'
 import { useAuth } from '@/features/auth/contexts/AuthContext'
@@ -99,12 +100,19 @@ export const columns: ColumnDef<DayBookSchema>[] = [
         )
       }
       return (
-        <div className="flex space-x-2">
+        // min-w-0 + truncate: a long ledger name ellipsizes inside its own
+        // column instead of spilling over the neighbouring cells.
+        <div className="flex min-w-0 items-center gap-2">
           <Badge
             variant="outline"
-            className={cn('capitalize', badgeColor, 'bg-transparent')}
+            title={partyLedger?.name ?? 'Unknown'}
+            className={cn(
+              'capitalize max-w-full overflow-hidden',
+              badgeColor,
+              'bg-transparent',
+            )}
           >
-            {partyLedger?.name ?? 'Unknown'}
+            <span className="truncate">{partyLedger?.name ?? 'Unknown'}</span>
           </Badge>
 
           {DEVELOPER_ACCESS_VIEW &&
@@ -292,14 +300,22 @@ export const columns: ColumnDef<DayBookSchema>[] = [
     // Derived cell (freight done / paid / postponed) — not a sortable column.
     enableSorting: false,
     cell: ({ row }) => {
-      const { voucherType, module, referencedBy, paymentStatus } = row.original
+      const { voucherType, module, referencedBy, paymentStatus, isVoided } =
+        row.original
+
+      // A voided voucher keeps its row for the audit trail but has no effect —
+      // that status outranks the derived freight/payment state, and the row
+      // links straight to the reversing journal that cancelled it.
+      if (isVoided) {
+        return <VoidStatusBadge row={row.original} />
+      }
 
       // Delivery Note: freight status
       const statusBadge =
         voucherType?.id === 2001
           ? (() => {
               const hasFreight = referencedBy?.some(
-                (ref) => ref.type === 'freight',
+                (ref) => ref.type === 'freight' && !ref.voucher?.isVoided,
               )
               return (
                 <Badge
@@ -391,6 +407,10 @@ export const columns: ColumnDef<DayBookSchema>[] = [
   {
     id: 'actions',
     cell: RowActions,
+    enableSorting: false,
+    enableHiding: false,
+    // The buttons must not be clipped by the cell's default overflow-hidden.
+    meta: { className: 'overflow-visible' },
   },
 ]
 

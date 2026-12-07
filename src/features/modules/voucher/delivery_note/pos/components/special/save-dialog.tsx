@@ -30,7 +30,7 @@ const SaveDialog = ({ mainForm, isSaving, setSaving }: SaveDialogProps) => {
   const { userFiscalYear, period } = useAuth()
   const { mutate: createDeliveryNote, isPending } = useDeliveryNoteMutation()
   const [errors, setErrors] = useState<string[]>([])
-  const [checking, setChecking] = useState(true)
+  const [checking, setChecking] = useState(false)
   const [valid, setValid] = useState(false) // for success animation
   const handleSaving = () => {
     console.log('Form submitted', mainForm.getValues());
@@ -181,11 +181,13 @@ const SaveDialog = ({ mainForm, isSaving, setSaving }: SaveDialogProps) => {
             )
           }
 
-        if (!g.batchNo) {
+          // Batch is only mandatory for items that maintain batches —
+          // non-batch items have no batch picker and no batch to require.
+          if (stockJournalEntry.stockItem?.isMaintainBatch && !g.batchNo) {
             newErrors.push(
-                `Entry #${entryIndex + 1}, Godown #${gIndex + 1}: Batch number is required.`
-            );
-        }
+              `Entry #${entryIndex + 1}, Godown #${gIndex + 1}: Batch number is required.`,
+            )
+          }
 
 
         })

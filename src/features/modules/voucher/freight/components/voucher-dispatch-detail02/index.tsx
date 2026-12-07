@@ -52,6 +52,8 @@ import {
 
 import { PrimaryButtons as CreateTransporterButton } from '@/features/modules/transporter/components/primary-buttons'
 import { PrimaryButtons as CreateVehicleButton } from '@/features/modules/delivery_vehicle/components/primary-buttons'
+import type { Transporter } from '@/features/modules/transporter/data/schema'
+import type { DeliveryVehicle } from '@/features/modules/delivery_vehicle/data/schema'
 
 type VoucherDispatchDetailFormProps = {
   form: UseFormReturn<FreightForm>
@@ -68,6 +70,13 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
   const { config, updateConfig } = useFreight()
 
   const [open, onOpenChange] = useState(false)
+  // Newly created master rows, handed to its selector so it auto-selects
+  // (the created row isn't in the react-query list yet when the effect runs).
+  const [createdTransporter, setCreatedTransporter] =
+    useState<Transporter | null>(null)
+  const [createdVehicle, setCreatedVehicle] = useState<DeliveryVehicle | null>(
+    null,
+  )
   const [viewMode, setViewMode] = useLocalStorage<'tabbed' | 'single'>(
     'dispatchViewMode',
     'tabbed',
@@ -114,7 +123,7 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
     source: source,
     dispatchSourceId: dispatchSourceId,
     billingPreference: 'advance' as const,
-    transporter: '',
+    carrierName: '',
   }
   const voucherDispatchForm = useForm<VoucherDispatchDetailForm>({
     resolver: zodResolver(
@@ -516,10 +525,15 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                               <TransporterSelector
                                 name="carrierName"
                                 form={voucherDispatchForm}
+                                createdTransporter={createdTransporter}
+                                onCreatedApplied={() =>
+                                  setCreatedTransporter(null)
+                                }
                               />
                               <CreateTransporterButton
                                 type="icon"
                                 isModal={true}
+                                onCreated={setCreatedTransporter}
                               />
                             </div>
                             <div className={actionRowClass}>
@@ -529,8 +543,14 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                               <DeliveryVehicleSelector
                                 name="motorVehicleNo"
                                 form={voucherDispatchForm}
+                                createdVehicle={createdVehicle}
+                                onCreatedApplied={() => setCreatedVehicle(null)}
                               />
-                              <CreateVehicleButton type="icon" isModal={true} />
+                              <CreateVehicleButton
+                                type="icon"
+                                isModal={true}
+                                onCreated={setCreatedVehicle}
+                              />
                             </div>
                           </div>
                           <div className="border-t border-slate-100 pt-4 dark:border-slate-700">
@@ -668,10 +688,15 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                             <TransporterSelector
                               name="carrierName"
                               form={voucherDispatchForm}
+                              createdTransporter={createdTransporter}
+                              onCreatedApplied={() =>
+                                setCreatedTransporter(null)
+                              }
                             />
                             <CreateTransporterButton
                               type="icon"
                               isModal={true}
+                              onCreated={setCreatedTransporter}
                             />
                           </div>
                           <div className={actionRowClass}>
@@ -681,8 +706,14 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                             <DeliveryVehicleSelector
                               name="motorVehicleNo"
                               form={voucherDispatchForm}
+                              createdVehicle={createdVehicle}
+                              onCreatedApplied={() => setCreatedVehicle(null)}
                             />
-                            <CreateVehicleButton type="icon" isModal={true} />
+                            <CreateVehicleButton
+                              type="icon"
+                              isModal={true}
+                              onCreated={setCreatedVehicle}
+                            />
                           </div>
                         </div>
                         <div className="border-t border-slate-100 pt-4 dark:border-slate-700">

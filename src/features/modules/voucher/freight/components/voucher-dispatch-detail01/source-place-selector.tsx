@@ -41,14 +41,14 @@ export const SourcePlaceSelector = ({ form, name }: Props) => {
   const { data: godowns } = useSuspenseQuery(godownQueryOptions())
 
   const handleSelect = (value: string) => {
-    form.setValue(name, value)
+    form.setValue(name, value, { shouldDirty: true })
     setValue(value)
     setOpen(false)
     // focusNext();
   }
 
   const handleBlur = () => {
-    form.setValue(name, value)
+    form.setValue(name, value, { shouldDirty: true })
 
     if (!value) setOpen(true)
   }

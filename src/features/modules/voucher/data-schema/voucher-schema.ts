@@ -182,7 +182,22 @@ export const voucherSchema = z.object({
   transactionLedger: transactionLedgerSchema.nullish(),
   voucherDispatchDetail: voucherDispatchDetailSchema.nullish(),
   amount: z.coerce.number().nullish(),
+  // Freight bill generated from a delivery note and the amount already
+  // received against it — populated on the Freight screen's rows only.
+  freightVoucherId: z.number().int().positive().nullish(),
+  freightVoucherNo: z.string().nullish(),
+  freightBillAmount: z.coerce.number().nullish(),
+  freightPaidAmount: z.coerce.number().nullish(),
+  freightPaymentStatus: z.string().nullish(),
   remarks: z.string().nullish(),
+  // Void (cancel): the voucher row is kept for the audit trail but carries no
+  // accounting or stock effect anymore.
+  isVoided: z.boolean().nullish(),
+  voidedAt: z.string().nullish(),
+  voidReason: z.string().nullish(),
+  // Reversing Journal (voucher type 1009) posted to cancel a voided voucher.
+  reversalVoucherId: z.number().int().positive().nullish(),
+  reversalVoucherNo: z.string().nullish(),
   // Delivery lock (postpone) — recorded from the Freight screen, indicator
   // only (no edits are blocked). deliveryLockReason holds a preset key from
   // voucher/shared/delivery-lock.ts; deliveryLockNote is the free-text detail.

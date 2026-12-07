@@ -16,8 +16,17 @@ import {
 } from '@/components/ui/popover'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { DataTableViewOptions } from '@/features/tasks/components/data-table-view-options'
+import { fetchZonesService } from '@/features/modules/godown/data/zones-api'
 import { fetchUsedVoucherTypesService } from '../data/api'
+import { useQuery } from '@tanstack/react-query'
 import { dayBookExportStatus } from '../data/export-status'
 import { date_format } from '@/utils/removeEmptyStrings'
 import { Cross2Icon, CheckIcon, PlusCircledIcon } from '@radix-ui/react-icons'
@@ -37,6 +46,11 @@ interface DataTableToolbarProps<TData> {
   selectedBillingPreferences?: string[]
   onStatusChange?: (value: string[]) => void
   selectedStatuses?: string[]
+  onZoneChange?: (zoneId?: number) => void
+  selectedZone?: number
+  /** 'active' (not voided), 'voided', or undefined for both. */
+  onVoidStatusChange?: (value?: 'active' | 'voided') => void
+  selectedVoidStatus?: 'active' | 'voided'
 }
 export interface ExportColumn<T> {
   header: string
@@ -60,8 +74,25 @@ export function DataTableToolbar<TData>({
   selectedBillingPreferences = [],
   onStatusChange,
   selectedStatuses = [],
+  onZoneChange,
+  selectedZone,
+  onVoidStatusChange,
+  selectedVoidStatus,
 }: DataTableToolbarProps<TData>) {
   const [voucherTypes, setVoucherTypes] = useState<VoucherTypeOption[]>([])
+
+  // Zones back the optional zone filter. A failed/slow /zones call must not
+  // block the day book — the dropdown just degrades to hidden.
+  const { data: zonesResponse } = useQuery({
+    queryKey: ['zones'],
+    queryFn: fetchZonesService,
+  })
+  const zones = (zonesResponse?.data ?? []) as Array<{
+    id: number
+    name: string
+    code?: string | null
+  }>
+
   const [searchValue, setSearchValue] = useState('')
   const autoSelectedRef = useRef(false)
 
@@ -112,6 +143,8 @@ export function DataTableToolbar<TData>({
     selectedVoucherTypes.length > 0 ||
     selectedBillingPreferences.length > 0 ||
     selectedStatuses.length > 0 ||
+    selectedZone !== undefined ||
+    selectedVoidStatus !== undefined ||
     searchValue
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -151,6 +184,8 @@ export function DataTableToolbar<TData>({
     onVoucherTypeChange?.([])
     onBillingPreferenceChange?.([])
     onStatusChange?.([])
+    onZoneChange?.(undefined)
+    onVoidStatusChange?.(undefined)
   }
 
   const billingPreferenceOptions = [
@@ -203,6 +238,43 @@ export function DataTableToolbar<TData>({
           onBlur={handleSearchBlur}
           className="h-8 w-[150px] lg:w-[250px]"
         />
+        {zones.length > 0 && (
+          <Select
+            value={selectedZone ? String(selectedZone) : 'all'}
+            onValueChange={(value) =>
+              onZoneChange?.(value === 'all' ? undefined : Number(value))
+            }
+          >
+            <SelectTrigger className="h-8 w-[150px]">
+              <SelectValue placeholder="All zones" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All zones</SelectItem>
+              {zones.map((zone) => (
+                <SelectItem key={zone.id} value={String(zone.id)}>
+                  {zone.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        <Select
+          value={selectedVoidStatus ?? 'all'}
+          onValueChange={(value) =>
+            onVoidStatusChange?.(
+              value === 'all' ? undefined : (value as 'active' | 'voided'),
+            )
+          }
+        >
+          <SelectTrigger className="h-8 w-[160px]">
+            <SelectValue placeholder="Void status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All vouchers</SelectItem>
+            <SelectItem value="active">Not voided</SelectItem>
+            <SelectItem value="voided">Voided</SelectItem>
+          </SelectContent>
+        </Select>
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" size="sm" className="h-8 border-dashed">
