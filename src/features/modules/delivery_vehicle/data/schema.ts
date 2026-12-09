@@ -19,7 +19,7 @@ export const deliveryVehicleSchema = z.object({
   capacity: z.string().nullable().optional(),
   driverName: z.string().nullable().optional(),
   driverContact: z.string().nullable().optional(),
-  description: z.string().optional(),
+  description: z.string().nullable().optional(),
   transporter: transporterSchema.optional(),
 
   status: ActiveInactiveStatusSchema.optional(),
