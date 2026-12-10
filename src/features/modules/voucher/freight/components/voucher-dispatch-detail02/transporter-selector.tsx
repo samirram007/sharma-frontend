@@ -7,7 +7,6 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import type { UseFormReturn } from 'react-hook-form'
 import type { VoucherDispatchDetailForm } from '../../../data-schema/voucher-schema'
 import type { Transporter } from '@/features/modules/transporter/data/schema'
-import type { DeliveryVehicle } from '@/features/modules/delivery_vehicle/data/schema'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -29,7 +28,6 @@ import { cn } from '@/lib/utils'
 import { capitalizeAllWords } from '@/utils/removeEmptyStrings'
 
 import { transporterQueryOptions } from '@/features/modules/transporter/data/queryOptions'
-import { deliveryVehicleQueryOptions } from '@/features/modules/delivery_vehicle/data/queryOptions'
 import { useGlobalContext } from '@/features/global/contexts/global-context'
 
 interface Props {
@@ -63,11 +61,6 @@ export const TransporterSelector = ({
   }, [form, name, open, watchedValue])
 
   const { data: transporters } = useSuspenseQuery(transporterQueryOptions())
-  const { data: deliveryVehicles } = useSuspenseQuery(
-    deliveryVehicleQueryOptions(),
-  )
-
-  const currentVehicleNo = form.getValues('motorVehicleNo')?.toString() ?? ''
 
   const selectTransporter = (selectedTransporter: Transporter) => {
     const selectedName = selectedTransporter.name
@@ -76,15 +69,6 @@ export const TransporterSelector = ({
     setTransporter(selectedTransporter)
     form.setValue(name, selectedName, { shouldDirty: true })
     setValue(selectedName)
-
-    // Keep the current vehicle only if it belongs to the newly selected
-    // transporter; otherwise clear it so the combination stays valid.
-    const currentVehicle = deliveryVehicles.data?.find(
-      (v: DeliveryVehicle) => v.vehicleNumber === currentVehicleNo,
-    )
-    if (!currentVehicle || currentVehicle.transporter?.name !== selectedName) {
-      form.setValue('motorVehicleNo', undefined, { shouldDirty: true })
-    }
 
     setOpen(false)
   }
@@ -107,19 +91,6 @@ export const TransporterSelector = ({
     onCreatedApplied?.()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [createdTransporter])
-
-  const handleSelectVehicle = (vehicle: DeliveryVehicle) => {
-    const transporter = vehicle.transporter
-    if (!transporter) return
-
-    setTransporter(transporter)
-    form.setValue(name, transporter.name, { shouldDirty: true })
-    setValue(transporter.name)
-    form.setValue('motorVehicleNo', vehicle.vehicleNumber, {
-      shouldDirty: true,
-    })
-    setOpen(false)
-  }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     lastKeyRef.current = e.key
@@ -156,21 +127,6 @@ export const TransporterSelector = ({
       kind: 'transporter',
     })) ?? []
 
-  const vehicleItems: {
-    label: string
-    value: string
-    kind: 'vehicle'
-    vehicle: DeliveryVehicle
-  }[] =
-    deliveryVehicles.data?.map((v: DeliveryVehicle) => ({
-      label: `${v.vehicleNumber} ${
-        v.transporter?.name ? '— ' + capitalizeAllWords(v.transporter.name) : ''
-      }`,
-      value: `${v.vehicleNumber} ${v.transporter?.name ?? ''}`.toLowerCase(),
-      kind: 'vehicle',
-      vehicle: v,
-    })) ?? []
-
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
@@ -193,13 +149,10 @@ export const TransporterSelector = ({
       <SheetContent className="sheet-content-width-same-as-trigger p-0">
         <SheetHeader>
           <SheetTitle>Search Transporter</SheetTitle>
-          <SheetDescription>
-            Select a transporter, or search for a vehicle to assign its
-            transporter and vehicle together.
-          </SheetDescription>
+          <SheetDescription>Select a transporter.</SheetDescription>
         </SheetHeader>
         <Command className="rounded-lg border shadow-md min-w-full">
-          <CommandInput placeholder="Search transporter or vehicle..." />
+          <CommandInput placeholder="Search transporter..." />
           <CommandList className=" max-h-full">
             <CommandEmpty>No match found.</CommandEmpty>
             {transporterItems.length > 0 ? (
@@ -216,29 +169,6 @@ export const TransporterSelector = ({
                       className={cn(
                         'mr-2 h-4 w-4 shrink-0 opacity-50',
                         value === item.value ? 'opacity-100' : 'opacity-0',
-                      )}
-                    />
-                    {item.label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            ) : null}
-            {vehicleItems.length > 0 ? (
-              <CommandGroup>
-                <span className="cmdk-group-heading">Vehicles</span>
-                {vehicleItems.map((item) => (
-                  <CommandItem
-                    className="min-w-full"
-                    key={item.value}
-                    value={item.value}
-                    onSelect={() => handleSelectVehicle(item.vehicle)}
-                  >
-                    <Truck
-                      className={cn(
-                        'mr-2 h-4 w-4 shrink-0 opacity-50',
-                        value === item.vehicle.vehicleNumber
-                          ? 'opacity-100'
-                          : 'opacity-0',
                       )}
                     />
                     {item.label}

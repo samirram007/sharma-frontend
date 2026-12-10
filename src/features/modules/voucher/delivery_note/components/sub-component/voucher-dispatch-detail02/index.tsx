@@ -36,7 +36,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 
 import { TransporterSelector } from './transporter-selector'
 import { BillingPreferenceSelector } from './billing-preference-selector'
-import { DeliveryVehicleSelector } from './delivery-vehicle-selector'
 import {
   FreightCalculator,
   SectionCard,
@@ -44,7 +43,6 @@ import {
 } from '@/features/modules/voucher/freight/components/shared/freight-calculator'
 
 import { PrimaryButtons as CreateTransporterButton } from '@/features/modules/transporter/components/primary-buttons'
-import { PrimaryButtons as CreateVehicleButton } from '@/features/modules/delivery_vehicle/components/primary-buttons'
 import {
   voucherDispatchDetailSchema,
   type VoucherDispatchDetailForm,
@@ -457,16 +455,13 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                                 isModal={true}
                               />
                             </div>
-                            <div className={actionRowClass}>
-                              <Label className="whitespace-nowrap text-sm font-medium text-slate-600 dark:text-slate-400">
-                                Vehicle No
-                              </Label>
-                              <DeliveryVehicleSelector
-                                name="motorVehicleNo"
-                                form={voucherDispatchForm}
-                              />
-                              <CreateVehicleButton type="icon" isModal={true} />
-                            </div>
+                            <FormInputField
+                              type="text"
+                              gapClass={gapClass02}
+                              form={voucherDispatchForm}
+                              name="motorVehicleNo"
+                              label="Vehicle No"
+                            />
                           </div>
                           <div className="border-t border-slate-100 pt-4 dark:border-slate-700">
                             <BillingPreferenceSelector
@@ -609,16 +604,13 @@ const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
                               isModal={true}
                             />
                           </div>
-                          <div className={actionRowClass}>
-                            <Label className="whitespace-nowrap text-sm font-medium text-slate-600 dark:text-slate-400">
-                              Vehicle No
-                            </Label>
-                            <DeliveryVehicleSelector
-                              name="motorVehicleNo"
-                              form={voucherDispatchForm}
-                            />
-                            <CreateVehicleButton type="icon" isModal={true} />
-                          </div>
+                          <FormInputField
+                            type="text"
+                            gapClass={gapClass02}
+                            form={voucherDispatchForm}
+                            name="motorVehicleNo"
+                            label="Vehicle No"
+                          />
                         </div>
                         <div className="border-t border-slate-100 pt-4 dark:border-slate-700">
                           <BillingPreferenceSelector
