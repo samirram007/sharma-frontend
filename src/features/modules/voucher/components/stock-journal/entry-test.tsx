@@ -55,6 +55,7 @@ export const StockJournalEntry = (props: StockJournalEntryProps) => {
     remarksRef,
     setIsRemarksDisabled,
     movementType,
+    firstRowMovementType,
     perRowMovementType,
     lockFirstRowMovementType,
   } = usePos()
@@ -84,10 +85,33 @@ export const StockJournalEntry = (props: StockJournalEntryProps) => {
     ) as Resolver<StockJournalEntryForm>,
     defaultValues: stockJournalForm.watch(entryPath) ?? {
       ...stockJournalEntryDefaultValues,
-      movementType: lowerCase(movementType),
+      movementType: lowerCase(
+        index === 0 && firstRowMovementType
+          ? firstRowMovementType
+          : movementType,
+      ),
     },
     mode: 'onChange',
   })
+
+  // Ensure the entry's movementType defaults correctly when context values
+  // become available (handles timing races on initial mount).
+  const hasInitializedMovementType = useRef(false)
+  useEffect(() => {
+    const expectedMovementType = index === 0 && firstRowMovementType
+      ? firstRowMovementType
+      : movementType
+    if (expectedMovementType && !hasInitializedMovementType.current) {
+      const currentMovementType = stockJournalEntryForm.getValues('movementType')
+      if (!currentMovementType) {
+        stockJournalEntryForm.setValue('movementType', expectedMovementType, {
+          shouldDirty: false,
+          shouldValidate: true,
+        })
+      }
+      hasInitializedMovementType.current = true
+    }
+  }, [firstRowMovementType, movementType, index, stockJournalEntryForm])
 
   const handleRemoveClick = () => {
     remove(index)

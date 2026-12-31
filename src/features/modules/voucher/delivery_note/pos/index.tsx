@@ -22,11 +22,12 @@ const Pos = ({ currentRow }: DeliveryNoteProps) => {
   })
   useEffect(() => {
     const movementTypeValue = isEdit
-      ? data?.stockJournal?.stockJournalEntries?.[0]?.movementType || 'out'
-      : 'out'
+    ? data?.stockJournal?.stockJournalEntries?.[0]?.movementType || 'out'
+    : 'out'
     setMovementType?.(movementTypeValue)
   }, [isEdit, data, setMovementType])
   // console.log("WATCH: ", mainForm.watch('stockJournal'))
+  console.log('WATCH TYPE: ',mainForm.watch('stockJournal.type'))  
   return (
     <>
       <div

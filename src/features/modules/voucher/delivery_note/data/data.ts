@@ -62,7 +62,10 @@ const deliveryNoteDefaultValues: DeliveryNoteForm = {
   transactionLedger: undefined,
   stockJournalId: null,
   remarks: '',
-  stockJournal: stockJournalDefaultValues,
+  stockJournal: {
+    ...stockJournalDefaultValues,
+    type: 'out',
+  },
   party: partyDefaultValues,
   voucherDispatchDetail: voucherDispatchDefaultValues,
   voucherEntries: [],

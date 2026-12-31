@@ -39,7 +39,7 @@ const Pos = ({ currentRow }: ConversionJournalProps) => {
     // Rows after the first default to IN (output of conversion / finished
     // goods); the FIRST row is the raw material input — forced to OUT and
     // locked so it can't be switched.
-    setMovementType?.('in')
+    setMovementType?.('out')
     setPerRowMovementType?.(true)
     setFirstRowMovementType?.('out')
     setLockFirstRowMovementType?.(true)

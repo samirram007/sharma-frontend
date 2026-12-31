@@ -34,7 +34,7 @@ const SaveDialog = ({ mainForm, isSaving, setSaving }: SaveDialogProps) => {
   const [valid, setValid] = useState(false) // for success animation
   const handleSaving = () => {
     console.log('Form submitted', mainForm.getValues());
-
+ 
     createDeliveryNote(mainForm.getValues())
   }
 

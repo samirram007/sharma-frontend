@@ -12,6 +12,7 @@ import {
   stockJournalSchema,
   type StockJournalForm,
 } from '../../../data-schema/voucher-schema'
+import { usePos } from '../../../contexts/pos-context'
 
 type PosBodyProps = {
   mainForm: ReturnType<typeof useForm<ReceiptNoteForm>>
@@ -19,12 +20,13 @@ type PosBodyProps = {
 
 const PosBody = ({ mainForm: receiptNoteForm }: PosBodyProps) => {
   // const receiptNoteForm = useFormContext<ReceiptNoteForm>();
-
+const { movementType } = usePos()
   const stockJournal = receiptNoteForm.watch('stockJournal')
   const stockJournalForm = useForm<StockJournalForm>({
     resolver: zodResolver(stockJournalSchema) as Resolver<StockJournalForm>,
     defaultValues: {
       ...stockJournal,
+      type: movementType || 'in',
       stockJournalEntries: stockJournal?.stockJournalEntries ?? [],
     },
   })

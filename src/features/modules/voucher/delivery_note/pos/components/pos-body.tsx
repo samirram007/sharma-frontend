@@ -23,7 +23,7 @@ const PosBody = ({ mainForm: deliveryNoteForm }: PosBodyProps) => {
     resolver: zodResolver(stockJournalSchema) as Resolver<StockJournalForm>,
     defaultValues: {
       ...stockJournal,
-      type: movementType,
+      type: movementType || 'out',
       stockJournalEntries: stockJournal?.stockJournalEntries ?? [],
     },
   })

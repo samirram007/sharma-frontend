@@ -15,18 +15,21 @@ import {
   type StockJournalForm,
 } from '../../../data-schema/voucher-schema'
 import type { TransferVoucherVoucherForm } from '../../data/schema'
+import { usePos } from '../../../contexts/pos-context'
 
 type PosBodyProps = {
   mainForm: UseFormReturn<TransferVoucherVoucherForm>
 }
 
 const PosBody = ({ mainForm }: PosBodyProps) => {
+  const { movementType } = usePos()
   const stockJournal = mainForm.watch('stockJournal')
   const stockJournalForm = useForm<StockJournalForm>({
     resolver: zodResolver(stockJournalSchema) as Resolver<StockJournalForm>,
     defaultValues: {
       ...stockJournal,
-      stockJournalEntries: stockJournal?.stockJournalEntries ?? [],
+      type: movementType || 'in-out',
+     stockJournalEntries: stockJournal?.stockJournalEntries ?? [],
     },
   })
 
