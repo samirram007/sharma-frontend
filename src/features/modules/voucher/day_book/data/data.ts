@@ -31,4 +31,8 @@ export const VoucherTypeColorMapping = new Map<string, string>([
     'conversion_journal',
     'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/30 dark:border-fuchsia-500/50',
   ],
+  [
+    'transfer_voucher',
+    'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 dark:border-indigo-500/50',
+  ],
 ])

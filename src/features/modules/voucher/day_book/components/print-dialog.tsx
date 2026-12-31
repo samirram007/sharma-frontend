@@ -16,6 +16,7 @@ import { useRef, useState } from 'react'
 import {
   FreightPrintContent,
   DeliveryNotePrintContent,
+  TransferVoucherPrintContent,
 } from '../../shared/print-content'
 import { PrinterIcon } from 'lucide-react'
 
@@ -52,7 +53,7 @@ const PrintDialog = (props: Props) => {
       <DialogTrigger asChild>
         <IconPrinter
           size={30}
-          title="Print Freight"
+          title={`Print ${props.data.voucherType?.name ?? 'Voucher'}`}
           className="cursor-pointer"
         />
       </DialogTrigger>
@@ -100,6 +101,11 @@ const ContentSwitcher = ({ data }: { data: DayBookSchema }) => {
     return FreightPrintContent(data)
   } else if (data.voucherType?.name.toLowerCase() === 'delivery note') {
     return DeliveryNotePrintContent(data)
+  } else if (
+    data.voucherType?.id === 2005 ||
+    data.voucherType?.name?.toLowerCase() === 'transfer voucher'
+  ) {
+    return TransferVoucherPrintContent(data)
   }
 }
 

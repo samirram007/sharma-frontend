@@ -122,14 +122,14 @@ const StockJournalEntriesSection = ({
 
     // The first row gets the forced movement type (e.g. 'out' for the raw
     // material input); later rows fall back to the shared default ('in').
-    const nextMovementType =
-      fields.length === 0 && firstRowMovementType
-        ? firstRowMovementType
-        : movementType
+    // const nextMovementType =
+    //   fields.length === 0 && firstRowMovementType
+    //     ? firstRowMovementType
+    //     : movementType
 
     append({
       ...stockJournalEntryDefaultValues,
-      movementType: nextMovementType,
+      movementType: 'in-out', // nextMovementType, --- IGNORE ---
     } as StockJournalEntryForm)
 
     setAddItemButtonVisible?.(false)

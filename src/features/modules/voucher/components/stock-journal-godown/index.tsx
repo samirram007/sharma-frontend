@@ -26,7 +26,7 @@ export type StockJournalGodownProps = {
 }
 const StockJournalGodowns = (props: StockJournalGodownProps) => {
   // const stockJournalEntryForm = useFormContext<StockJournalEntryForm>();
-  const { movementType } = usePos()
+  const { movementType, perGodownRowMovementType } = usePos()
   const { stockJournalEntryForm, filterGodownId = null } = props
   const {
     addGodownEntryButtonRef,
@@ -123,13 +123,17 @@ const StockJournalGodowns = (props: StockJournalGodownProps) => {
       return
     }
 
-    // New godown rows inherit the movement type of their parent stock entry
-    const entryMovementType =
-      stockJournalEntryForm.getValues('movementType') ?? movementType
+    // Transfer voucher: 1st godown row = OUT (source godown), 2nd+ = IN
+    // (destination godown). Other vouchers inherit the parent entry's type.
+    const godownMovementType = perGodownRowMovementType
+      ? fields.length === 0
+        ? 'out'
+        : 'in'
+      : stockJournalEntryForm.getValues('movementType') ?? movementType
 
     append({
       ...stockJournalGodownEntryDefaultValues,
-      movementType: entryMovementType,
+      movementType: godownMovementType,
     } as StockJournalGodownEntryForm)
     setAddGodownButtonVisible?.(false)
   }

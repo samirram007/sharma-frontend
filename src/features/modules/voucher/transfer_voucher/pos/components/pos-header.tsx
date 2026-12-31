@@ -3,6 +3,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useEffect, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
+import VoucherDispatchDetail02 from '../../../delivery_note/components/sub-component/voucher-dispatch-detail02'
+import { voucherDispatchDefaultValues } from '../../../delivery_note/data/data'
 import type { TransferVoucherVoucherForm } from '../../data/schema'
 
 type PosHeaderProps = {
@@ -11,6 +13,7 @@ type PosHeaderProps = {
 
 const PosHeader = ({ mainForm: form }: PosHeaderProps) => {
   const voucherDate = form.watch('voucherDate')
+  const dispatchDetail = form.watch('voucherDispatchDetail')
 
   const dayName = voucherDate
     ? new Date(voucherDate).toLocaleDateString('en-US', { weekday: 'long' })
@@ -48,7 +51,38 @@ const PosHeader = ({ mainForm: form }: PosHeaderProps) => {
             </div>
           </div>
         </div>
-        <div className="flex items-end justify-end pr-4 text-right">
+        <div className="flex items-start justify-end gap-6 pr-4 text-right">
+          <div className="flex flex-col items-end gap-1">
+            <VoucherDispatchDetail02
+              form={form}
+              triggerLabel="Dispatch Details"
+              configStorageKey="transferVoucherDispatchSectionConfig"
+              voucherDispatchDefaultValues={
+                dispatchDetail ? undefined : voucherDispatchDefaultValues
+              }
+            />
+            {dispatchDetail && (
+              <div className="text-[11px] leading-snug text-slate-500">
+                {dispatchDetail.carrierName && (
+                  <div className="font-medium text-slate-700 dark:text-slate-300">
+                    {dispatchDetail.carrierName}
+                  </div>
+                )}
+                {dispatchDetail.motorVehicleNo && (
+                  <div>Vehicle: {dispatchDetail.motorVehicleNo}</div>
+                )}
+                {(dispatchDetail.source || dispatchDetail.destination) && (
+                  <div>
+                    {dispatchDetail.source}
+                    {dispatchDetail.source && dispatchDetail.destination
+                      ? ' → '
+                      : ''}
+                    {dispatchDetail.destination}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
           <div className="text-[11px] leading-snug text-slate-500">
             <span className="font-semibold text-emerald-600">IN</span> =
             Destination godown

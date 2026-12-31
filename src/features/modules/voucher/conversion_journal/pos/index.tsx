@@ -59,7 +59,7 @@ const Pos = ({ currentRow }: ConversionJournalProps) => {
              bg-white dark:bg-gray-900"
       >
         <Form {...mainForm}>
-          <div className="max-h-full grid grid-rows-[200px_1fr] overflow-hidden">
+          <div className="max-h-full grid grid-rows-[auto_1fr] overflow-hidden">
             <PosHeader mainForm={mainForm} />
             <PosBody mainForm={mainForm} />
           </div>

@@ -218,13 +218,7 @@ const StockJournalGodownEntry = (props: StockJournalGodownEntryFormProps) => {
         ref={godownEntryRef}
       >
         <div className="grid grid-cols-[1fr_280px_280px_130px_70px_70px_180px_120px]  ">
-          <div className="flex flex-col items-stretch gap-1 pr-2">
-            <GodownCombobox
-              stockJournalGodownEntryForm={stockJournalGodownEntryForm}
-              stockItem={stockItem}
-              godowns={godowns}
-              handleRemove={handleRemove}
-            />
+          <div className="flex flex-row items-center gap-1 pr-2">
             {perGodownRowMovementType && (
               <GodownMovementToggle
                 stockJournalGodownEntryForm={stockJournalGodownEntryForm}
@@ -232,6 +226,14 @@ const StockJournalGodownEntry = (props: StockJournalGodownEntryFormProps) => {
                 entryPath={entryPath}
               />
             )}
+            <div className="min-w-0 flex-1">
+              <GodownCombobox
+                stockJournalGodownEntryForm={stockJournalGodownEntryForm}
+                stockItem={stockItem}
+                godowns={godowns}
+                handleRemove={handleRemove}
+              />
+            </div>
           </div>
 
           {lowerCase(rowMovementType) === 'in' ? (
@@ -1297,7 +1299,7 @@ const GodownMovementToggle = ({
     'h-5 flex-1 rounded px-2 text-[10px] font-bold uppercase tracking-wide transition-colors'
 
   return (
-    <div className="flex w-full items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1">
       <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
         Mov
       </span>

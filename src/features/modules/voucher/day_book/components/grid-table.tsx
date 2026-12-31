@@ -53,8 +53,8 @@ declare module '@tanstack/react-table' {
  * of squeezing them into the viewport.
  */
 const GRID_COLS =
-  'grid-cols-[110px_minmax(200px,1.4fr)_170px_120px_110px_120px_130px_110px_190px]'
-const GRID_MIN_WIDTH = 'min-w-[1280px]'
+  'grid-cols-[110px_minmax(200px,1.4fr)_170px_120px_180px_120px_130px_110px_190px]'
+const GRID_MIN_WIDTH = 'min-w-[1350px]'
 
 interface DataTableProps {
   columns: ColumnDef<DayBookSchema>[]

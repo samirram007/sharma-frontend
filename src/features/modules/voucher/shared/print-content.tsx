@@ -188,6 +188,197 @@ export const FreightPrintContent = (printData: PrintContentData) => {
   )
 }
 
+export const TransferVoucherPrintContent = (printData: PrintContentData) => {
+  const dispatchDetail = printData.voucherDispatchDetail
+  const entries = (
+    printData.stockJournal?.stockJournalEntries ?? []
+  ).filter(Boolean)
+  const totalAmount = entries.reduce(
+    (sum, entry) => sum + (Number(entry?.amount) || 0),
+    0,
+  )
+
+  return (
+    <>
+      <div className="x-header">
+        <div className="text-center text-4xl">{printData?.company?.name}</div>
+        <div className="text-center font-semibold underline underline-offset-4 decoration-2 decoration-blue-700">
+          Transfer Voucher
+        </div>
+        <div className="grid grid-cols-2">
+          <div>
+            <span>Voucher No:</span>{' '}
+            <span className="underline decoration-dotted underline-offset-4 ">
+              {' '}
+              {printData?.voucherNo}
+            </span>
+          </div>
+          <div className="flex justify-end">
+            Voucher Date:{' '}
+            <span className="underline decoration-dotted underline-offset-4 ">
+              {' '}
+              {date_format(printData?.voucherDate)}
+            </span>
+          </div>
+        </div>
+        <div className="grid grid-cols-2">
+          <div className="flex gap-2">
+            <span>Reference No.:</span>{' '}
+            <span className="underline decoration-dotted underline-offset-4 ">
+              {' '}
+              {printData?.referenceNo}
+            </span>
+          </div>
+          <div className="flex justify-end gap-2">
+            <span>Reference Date:</span>{' '}
+            <span className="underline decoration-dotted underline-offset-4 ">
+              {' '}
+              {printData?.referenceDate
+                ? date_format(printData.referenceDate)
+                : ''}
+            </span>
+          </div>
+        </div>
+        {dispatchDetail && (
+          <div className="grid grid-cols-2 gap-2 mt-1 text-base">
+            {dispatchDetail.dispatchedThrough && (
+              <div className="flex gap-2">
+                <span>Dispatched Through:</span>{' '}
+                <span className="underline decoration-dotted underline-offset-4 ">
+                  {' '}
+                  {dispatchDetail.dispatchedThrough}
+                </span>
+              </div>
+            )}
+            {dispatchDetail.carrierName && (
+              <div className="flex justify-end gap-2">
+                <span>Transport Name:</span>{' '}
+                <span className="underline decoration-dotted underline-offset-4 ">
+                  {' '}
+                  {dispatchDetail.carrierName}
+                </span>
+              </div>
+            )}
+            {dispatchDetail.motorVehicleNo && (
+              <div className="flex gap-2">
+                <span>Truck No:</span>{' '}
+                <span className="underline decoration-dotted underline-offset-4 ">
+                  {' '}
+                  {dispatchDetail.motorVehicleNo}
+                </span>
+              </div>
+            )}
+            {dispatchDetail.receiptDocNo && (
+              <div className="flex justify-end gap-2">
+                <span>Receipt Doc No:</span>{' '}
+                <span className="underline decoration-dotted underline-offset-4 ">
+                  {' '}
+                  {dispatchDetail.receiptDocNo}
+                </span>
+              </div>
+            )}
+            {(dispatchDetail.source || dispatchDetail.destination) && (
+              <div className="col-span-2 flex gap-2">
+                <span>Route:</span>{' '}
+                <span className="underline decoration-dotted underline-offset-4 ">
+                  {dispatchDetail.source}
+                  {dispatchDetail.source && dispatchDetail.destination
+                    ? ' → '
+                    : ''}
+                  {dispatchDetail.destination}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="x-body mt-3">
+        <div className="grid grid-cols-[minmax(0,2.4fr)_minmax(0,1.5fr)_64px_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-b-2 border-t-2 border-gray-900 py-1 text-center text-base font-bold">
+          <div className="text-left">Particulars</div>
+          <div>Godown</div>
+          <div>In/Out</div>
+          <div>Batch</div>
+          <div className="whitespace-nowrap text-right">Qty</div>
+          <div className="whitespace-nowrap text-right">Amount</div>
+        </div>
+        {entries.map((entry, entryIndex) => {
+          const godownRows = (
+            entry?.stockJournalGodownEntries ?? []
+          ).filter(Boolean)
+          const unitCode = entry?.stockItem?.stockUnit?.code ?? ''
+          const itemQty = Number(entry?.billingQuantity ?? 0).toFixed(2)
+          const itemAmount = Number(entry?.amount ?? 0).toFixed(2)
+
+          return (
+            <div key={entryIndex}>
+              <div className="grid grid-cols-[minmax(0,2.4fr)_minmax(0,1.5fr)_64px_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 border-b border-gray-300 py-0.5 text-center text-base font-semibold">
+                <div className="min-w-0 text-left break-words">
+                  {entry?.stockItem?.name}
+                </div>
+                <div className="min-w-0 text-center break-words"></div>
+                <div className="text-center uppercase"></div>
+                <div className="min-w-0 text-center break-words"></div>
+                <div className="whitespace-nowrap text-right">
+                  {itemQty} {unitCode}
+                </div>
+                <div className="whitespace-nowrap text-right">
+                  {itemAmount}
+                </div>
+              </div>
+              {godownRows.map((godownRow, godownIndex) => (
+                <div
+                  key={`${entryIndex}-${godownIndex}`}
+                  className="grid grid-cols-[minmax(0,2.4fr)_minmax(0,1.5fr)_64px_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 border-b border-gray-300 py-0.5 text-center text-sm"
+                >
+                  <div className="text-left pl-4 text-gray-500">↳</div>
+                  <div className="min-w-0 text-center break-words">
+                    {godownRow?.godown?.name ?? '—'}
+                  </div>
+                  <div className="text-center uppercase">
+                    {godownRow?.movementType ?? entry?.movementType ?? '—'}
+                  </div>
+                  <div className="min-w-0 text-center break-words">
+                    {godownRow?.batchNo ?? ''}
+                  </div>
+                  <div className="whitespace-nowrap text-right">
+                    {Number(godownRow?.billingQuantity ?? 0).toFixed(2)}{' '}
+                    {unitCode}
+                  </div>
+                  <div className="whitespace-nowrap text-right">
+                    {Number(godownRow?.amount ?? 0).toFixed(2)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        })}
+        <div className="grid grid-cols-[minmax(0,2.4fr)_minmax(0,1.5fr)_64px_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-t-2 border-gray-900 py-1 text-center text-base font-bold">
+          <div className="col-span-5 text-right pr-2">Total:</div>
+          <div className="whitespace-nowrap text-right">
+            {totalAmount.toFixed(2)}
+          </div>
+        </div>
+        {printData?.remarks && (
+          <div className="mt-2 border-t border-gray-300 pt-2 italic text-base">
+            {printData.remarks}
+          </div>
+        )}
+      </div>
+      <div className="x-footer h-12 mt-10 grid grid-cols-2">
+        <div className="flex flex-row items-end gap-6">
+          <div className="w-12 h-12 border-2 border-zinc-900"></div>
+          <div className="h-full text-left flex flex-col justify-end">
+            <div className="text-sm font-bold">Signature of Recipient</div>
+          </div>
+        </div>
+        <div className="h-full text-xs text-right font-bold flex justify-end items-end">
+          For {printData?.company?.name}
+        </div>
+      </div>
+    </>
+  )
+}
+
 export const DeliveryNotePrintContent = (printData: PrintContentData) => {
   const dispatchDetail = printData.voucherDispatchDetail
   const totalFare = Number(dispatchDetail?.totalFare) || 0

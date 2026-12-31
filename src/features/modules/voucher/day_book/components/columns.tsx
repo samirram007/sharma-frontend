@@ -129,13 +129,15 @@ export const columns: ColumnDef<DayBookSchema>[] = [
     ),
     cell: ({ row }) => {
       const { voucherType, module, voucherDispatchDetail } = row.original
-      const isFreightOrDeliveryNote =
+      const hasDispatchDetails =
         module === 'freight' ||
+        module === 'transfer_voucher' ||
         voucherType?.id === 2001 ||
-        voucherType?.id === 2002
+        voucherType?.id === 2002 ||
+        voucherType?.id === 2005
       const billingPref = voucherDispatchDetail?.billingPreference
 
-      if (!isFreightOrDeliveryNote || !voucherDispatchDetail) {
+      if (!hasDispatchDetails || !voucherDispatchDetail) {
         return <div className="text-muted-foreground/50 text-xs">—</div>
       }
 
@@ -265,8 +267,14 @@ export const columns: ColumnDef<DayBookSchema>[] = [
       const key = lowerCase(voucherType?.name ?? '').replace(/\s+/g, '_')
       const badgeColor = VoucherTypeColorMapping.get(key)
       return (
-        <div className="flex space-x-2">
-          <Badge variant="default" className={cn('capitalize', badgeColor)}>
+        <div className="flex min-w-0">
+          <Badge
+            variant="default"
+            className={cn(
+              'max-w-full overflow-hidden capitalize whitespace-nowrap',
+              badgeColor,
+            )}
+          >
             {toSentenceCase(voucherType.name)}
           </Badge>
         </div>

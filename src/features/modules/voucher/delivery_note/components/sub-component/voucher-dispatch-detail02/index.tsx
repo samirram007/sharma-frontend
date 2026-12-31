@@ -47,19 +47,57 @@ import {
   voucherDispatchDetailSchema,
   type VoucherDispatchDetailForm,
 } from '@/features/modules/voucher/data-schema/voucher-schema'
-import { useDeliveryNote } from '../../../contexts/delivery_note-context'
-import type { DeliveryNoteForm } from '../../../data/schema'
+type DispatchSectionConfig = Array<{
+  key: string
+  value: boolean | string | number
+}>
+
+const DEFAULT_DISPATCH_CONFIG: DispatchSectionConfig = [
+  { key: 'order_details', value: false },
+  { key: 'transport_details', value: true },
+  { key: 'receipt_details', value: true },
+  { key: 'freight_details', value: true },
+]
+
+const deserializeDispatchConfig = (
+  stored: unknown,
+): DispatchSectionConfig => {
+  const parsed = Array.isArray(stored)
+    ? (stored as DispatchSectionConfig)
+    : []
+  return DEFAULT_DISPATCH_CONFIG.map(
+    (def) => parsed.find((p) => p.key === def.key) ?? def,
+  )
+}
 
 type VoucherDispatchDetailFormProps = {
-  form: UseFormReturn<DeliveryNoteForm>
+  // Shared by the delivery note, freight and transfer voucher forms — only
+  // `voucherDispatchDetail` is read/written here.
+  form: UseFormReturn<any>
   voucherDispatchDefaultValues?: VoucherDispatchDetailForm
   triggerLabel?: string
+  /** Local-storage key for the section visibility settings. */
+  configStorageKey?: string
 }
 
 const VoucherDispatchDetail02 = (props: VoucherDispatchDetailFormProps) => {
-  const { form, voucherDispatchDefaultValues, triggerLabel } = props
+  const {
+    form,
+    voucherDispatchDefaultValues,
+    triggerLabel,
+    configStorageKey = 'deliveryNoteDispatchSectionConfig',
+  } = props
   const dispatchRef = useRef<HTMLDivElement>(null)
-  const { config, updateConfig } = useDeliveryNote()
+  const [config, setConfig] = useLocalStorage<DispatchSectionConfig>(
+    configStorageKey,
+    DEFAULT_DISPATCH_CONFIG,
+    { deserialize: deserializeDispatchConfig },
+  )
+  const updateConfig = (key: string, value: boolean | string | number) => {
+    setConfig((prev) =>
+      prev.map((item) => (item.key === key ? { ...item, value } : item)),
+    )
+  }
 
   const [open, onOpenChange] = useState(false)
   const [isSaving, setIsSaving] = useState(false)

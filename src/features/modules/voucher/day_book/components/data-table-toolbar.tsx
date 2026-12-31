@@ -108,6 +108,7 @@ export function DataTableToolbar<TData>({
               'Receipt Note',
               'Sales',
               'Receipt',
+              'Transfer Voucher',
             ]
             const defaultIds = res.data
               .filter((vt: VoucherTypeOption) => defaultNames.includes(vt.name))

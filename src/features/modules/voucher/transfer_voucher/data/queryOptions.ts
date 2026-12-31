@@ -78,13 +78,11 @@ export function useTransferVoucherVoucherMutation() {
           ? 'Transfer voucher updated successfully'
           : 'Transfer voucher saved successfully',
       )
-      // Only redirect when creating a new voucher — stay on the page
-      // when editing an existing one. String path is used instead of the
+      // Redirect to the day book after both saving a new voucher and
+      // updating an existing one. String path is used instead of the
       // route module to avoid a circular import (that route re-renders
       // this same voucher component).
-      if (!variables.id) {
-        navigate({ to: '/reports/day_book/transfer_voucher' })
-      }
+      navigate({ to: '/reports/day_book' })
     },
     onError: (error) => {
       console.error('Transfer voucher voucher mutation failed:', error)

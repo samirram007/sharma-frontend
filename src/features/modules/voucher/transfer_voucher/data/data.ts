@@ -5,7 +5,7 @@ export const transferVoucherStockJournalDefaultValues = {
   journalNo: '',
   journalDate: null,
   voucherId: undefined,
-  type: 'in',
+  type: 'in-out',
   remarks: '',
   stockJournalEntries: [],
 }

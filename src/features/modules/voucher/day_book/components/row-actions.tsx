@@ -24,29 +24,37 @@ const RowActions = (props: DataTableRowActionsProps) => {
   const { row } = props
   const { voucherType, module, isVoided, reversalVoucherId } = row.original
 
-  // Delivery Note, Receipt Note and Freight Bill are the vouchers with a full
-  // dispatch/stock/ledger cycle — they can be voided from the day book.
+  // Delivery Note, Receipt Note, Transfer Voucher and Freight Bill are the
+  // vouchers with a full dispatch/stock/ledger cycle — they can be voided from
+  // the day book.
   const isVoidable =
-    [2001, 2002].includes(voucherType?.id) || module === 'freight'
+    [2001, 2002, 2005].includes(voucherType?.id) ||
+    module === 'freight' ||
+    module === 'transfer_voucher'
 
   return (
     <div className="flex items-center justify-end gap-1">
       {row?.original?.voucherType?.id === 2001 ? (
         <ChallanDialog data={row.original} />
       ) : null}
-      {row?.original?.voucherType?.id === 1006 ? (
+      {row?.original?.voucherType?.id === 1006 ||
+      row?.original?.voucherType?.id === 2005 ? (
         <PrintDialog data={row?.original} />
       ) : (
         <SkeletonButton />
       )}
-      {[2001, 2002, 2006, 2008].includes(row?.original?.voucherType?.id) &&
-      !isVoided ? (
+      {[2001, 2002, 2005, 2006, 2008].includes(
+        row?.original?.voucherType?.id,
+      ) && !isVoided ? (
         <Button
           variant={'link'}
           onClick={() => {
-            const voucherTypeSlug = row?.original?.voucherType?.name
-              .toLowerCase()
-              .replaceAll(' ', '_')
+            const voucherTypeSlug =
+              row?.original?.voucherType?.id === 2005
+                ? 'transfer_voucher'
+                : row?.original?.voucherType?.name
+                    .toLowerCase()
+                    .replaceAll(' ', '_')
             navigate({
               to: `/transactions/vouchers/${voucherTypeSlug}/${row.original.id}`,
             })

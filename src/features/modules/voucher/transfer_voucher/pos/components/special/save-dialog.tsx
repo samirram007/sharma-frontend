@@ -36,6 +36,8 @@ const SaveDialog = ({ mainForm, isSaving, setSaving }: SaveDialogProps) => {
   const [valid, setValid] = useState(false) // for success animation
 
   const handleSaving = () => {
+    // console.log('Saving transfer voucher with data:', mainForm.getValues())
+    // return
     saveTransferVoucher(mainForm.getValues())
   }
 
